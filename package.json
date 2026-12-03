@@ -179,7 +179,7 @@
       "shell-quote": "1.11.0"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.7"
+      "minimatch": "11.0.8"
     },
     "get-uri": {
       "basic-ftp": "6.2.6"
