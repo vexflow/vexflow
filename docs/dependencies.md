@@ -19,7 +19,7 @@ Keep overrides scoped to the package that needs them. Remove each override when 
 | Parent                                 | Override             | Reason                                                                                  |
 | -------------------------------------- | -------------------- | --------------------------------------------------------------------------------------- |
 | `concurrently`                         | `shell-quote` 1.11.0 | Fix shell parsing vulnerabilities.                                                      |
-| `@typescript-eslint/typescript-estree` | `minimatch` 11.0.7   | Fix glob compilation denial of service. The parser uses the retained `minimatch()` API. |
+| `@typescript-eslint/typescript-estree` | `minimatch` 11.0.8   | Fix denial of service from glob compilation and memory retention in the pattern cache.  |
 | `get-uri`                              | `basic-ftp` 6.2.6    | Fix FTP parser denial of service. Its `Client` methods remain compatible.               |
 
 `basic-ftp` 6 blocks separate transfer hosts by default. Keep that protection enabled. See the [upstream migration note](https://github.com/patrickjuchli/basic-ftp/releases/tag/v6.0.0).
