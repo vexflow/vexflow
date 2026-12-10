@@ -53,12 +53,12 @@ function scriptSafe(text) {
   return text.replace(/<\/script/gi, '<\\/script');
 }
 /** Clipboard restrictions should leave file export available. */
-async function copy(text) {
+async function copy(text, fallback) {
   try {
     await navigator.clipboard.writeText(text);
     toast('Copied to clipboard.');
   } catch {
-    toast('Clipboard unavailable. Use Save JS or select and copy the code.');
+    toast(fallback);
   }
 }
 
@@ -74,16 +74,19 @@ export function mountExample(host, example, { sourceRoot, prefix = '', playgroun
   }
   for (const label of panel.querySelectorAll('label[for]')) label.htmlFor = prefix + label.htmlFor;
   const $ = (key) => parts.get(key);
+  $('editor').setAttribute('aria-describedby', $('editor-help').id);
   host.append(panel);
   /** Keep the editor and sandbox warm when moving between chapters in supporting browsers. */
-  function setMode(playground) {
+  function setMode(playground, showOutput) {
+    $('inline-output').hidden = !showOutput;
+    $(showOutput ? 'inline-output' : 'environment-output').append($('logs'));
     panel.classList.toggle('inline-example', !playground);
     $('open-playground').hidden = playground;
     $('auto-run').checked = !playground;
     panel.querySelector('.tools').open = playground;
     panel.querySelector('.export').open = playground;
   }
-  setMode(playground);
+  setMode(playground, host.hasAttribute('data-output'));
   let currentExample, params, lastSVG, renderedCode, pending, timer, observedWidth;
   const preview = new Preview($('frame-host'), receive);
   const editor = createEditor($('editor'), () => {
@@ -91,7 +94,7 @@ export function mountExample(host, example, { sourceRoot, prefix = '', playgroun
     schedule();
   });
   /** Drafts are per example, so moving between a lesson and playground preserves edits. */
-  function saveDraft() {
+  function saveDraft(restored = false) {
     if (!currentExample) return;
     const original =
       editor.getCode() === currentExample.code && JSON.stringify(params) === JSON.stringify(defaults(currentExample));
@@ -103,11 +106,11 @@ export function mountExample(host, example, { sourceRoot, prefix = '', playgroun
     } catch {
       saved = false;
     }
-    $('draft-state').textContent = original
-      ? 'Original example'
-      : saved
-        ? 'Draft saved on this device'
-        : 'Unsaved draft';
+    $('reset').textContent = original ? 'Reset' : 'Reset to original example';
+    let label = 'Original example';
+    if (!original) label = saved ? 'Draft saved on this device' : 'Unsaved draft';
+    if (restored && saved && !original) label = 'Showing your saved edit';
+    $('draft-state').textContent = label;
   }
 
   /** Build parameter controls from the example metadata. */
@@ -120,8 +123,15 @@ export function mountExample(host, example, { sourceRoot, prefix = '', playgroun
       const input = node(control.choices ? 'select' : 'input');
       input.id = label.htmlFor;
       if (control.choices) {
+        // Older drafts can use an option that has since been removed from the catalog.
+        if (!control.choices.includes(params[control.key])) {
+          const option = node('option', String(params[control.key]) + ' (saved value)');
+          option.value = params[control.key];
+          input.append(option);
+        }
         for (const choice of control.choices) {
-          const option = node('option', String(choice));
+          const name = control.labels?.[choice];
+          const option = node('option', name ? name + ' (' + choice + ')' : String(choice));
           option.value = choice;
           input.append(option);
         }
@@ -146,6 +156,7 @@ export function mountExample(host, example, { sourceRoot, prefix = '', playgroun
       wrap.append(label, input);
       $('controls').append(wrap);
     }
+    if (currentExample.controlHint) $('controls').append(node('p', currentExample.controlHint, 'control-hint'));
     environment();
   }
   /** Show the exact parameter object supplied to the snippet. */
@@ -158,7 +169,11 @@ export function mountExample(host, example, { sourceRoot, prefix = '', playgroun
   function showExample(example) {
     clearTimeout(timer);
     currentExample = example;
+    preview.setTitle(example.title + ' — score preview');
     const saved = Object.hasOwn(drafts, example.id) ? drafts[example.id] : undefined;
+    const draftBar = panel.querySelector('.draft-bar');
+    if (saved) panel.querySelector('.score-scroll').before(draftBar);
+    else panel.querySelector('.editor-bar').prepend(draftBar);
     params = { ...defaults(example), ...(saved?.params && typeof saved.params === 'object' ? saved.params : {}) };
     editor.setCode(typeof saved?.code === 'string' ? saved.code : example.code);
     $('example-title').textContent = example.title;
@@ -169,7 +184,7 @@ export function mountExample(host, example, { sourceRoot, prefix = '', playgroun
     $('api-links').replaceChildren();
     for (const api of example.api) $('api-links').append(link(api, sourceRoot + example.apiFiles[api]));
     renderControls();
-    saveDraft();
+    saveDraft(!!saved);
     run();
   }
 
@@ -185,6 +200,8 @@ export function mountExample(host, example, { sourceRoot, prefix = '', playgroun
     $('render-error').textContent = '';
     $('render-status').textContent = 'Rendering…';
     $('logs').textContent = '';
+    $('render-details').textContent = '';
+    clearInspector();
     $('inspection').textContent = 'No element selected.';
     $('frame-host').style.width = '';
     const width = Math.max(320, Math.round($('frame-host').clientWidth / 0.8));
@@ -200,9 +217,39 @@ export function mountExample(host, example, { sourceRoot, prefix = '', playgroun
       grid: false,
     });
   }
+  /** A manual edit may arrive while the previous render is still in flight. */
+  function updatePreviewState() {
+    const changed = editor.getCode() !== renderedCode;
+    $('save-svg').disabled = pending || !lastSVG || changed;
+    if (changed) $('render-status').textContent = 'Code changed. Run to update the score.';
+    else if (pending) $('render-status').textContent = 'Rendering…';
+    else $('render-status').textContent = lastSVG ? 'Rendered' : 'Render failed';
+  }
+
+  /** The selection list and its records describe only the current run. */
+  function clearInspector() {
+    $('element-select').replaceChildren();
+    $('element-select').disabled = $('inspect-element').disabled = true;
+  }
+
+  /** Include the source spelling or keys so equal pitches can be distinguished by ID. */
+  function listElements(elements) {
+    const options = document.createDocumentFragment();
+    for (const item of elements) {
+      const spelling = item.source?.input.slice(item.source.start, item.source.end) ?? item.properties.keys?.join(', ');
+      const label = [item.category, spelling, item.id].filter(Boolean).join(' · ');
+      const option = node('option', label);
+      option.value = item.id;
+      options.append(option);
+    }
+    $('element-select').replaceChildren(options);
+    $('element-select').disabled = $('inspect-element').disabled = !elements.length;
+  }
+
   /** Debounce live rendering only when the reader opts in. */
   function schedule() {
     clearTimeout(timer);
+    updatePreviewState();
     if ($('auto-run').checked) timer = setTimeout(run, 450);
   }
 
@@ -210,24 +257,27 @@ export function mountExample(host, example, { sourceRoot, prefix = '', playgroun
   function receive(message) {
     if (message.type === 'error') {
       pending = false;
-      renderedCode = '';
-      $('render-status').textContent = 'Render failed';
+      clearInspector();
+      $('logs').textContent = $('render-details').textContent = '';
+      $('inspection').textContent = 'No element selected.';
       $('render-error').textContent =
         `${message.name ?? 'Error'}${message.line ? ` · line ${message.line}` : ''}\n${message.message}`;
       $('render-error').hidden = false;
       lastSVG = '';
-      $('save-svg').disabled = true;
+      updatePreviewState();
     } else if (message.type === 'rendered') {
       pending = false;
       lastSVG = message.svg;
-      $('save-svg').disabled = false;
-      $('render-status').textContent = `Rendered · ${message.elements.length} elements · ${message.duration} ms`;
+      updatePreviewState();
+      listElements(message.elements);
+      $('render-details').textContent = `Rendered · ${message.elements.length} elements · ${message.duration} ms`;
       $('logs').textContent = message.logs.join('\n') || 'No console output.';
       $('frame-host').style.width = `${message.width * 0.8}px`;
     } else if (message.type === 'inspect') {
+      if (message.element) $('element-select').value = message.element.id;
       $('inspection').textContent = message.element ? JSON.stringify(message.element, null, 2) : 'No element selected.';
       // A pinned click may select exact source; hover and stale previews never move the cursor.
-      if (message.pinned && !pending && editor.getCode() === renderedCode) {
+      if (message.pinned && lastSVG && !pending && editor.getCode() === renderedCode) {
         const range = findNotationRange(renderedCode, message.element?.source, Prism);
         if (range) editor.selectRange(range.start, range.end);
       }
@@ -288,8 +338,12 @@ export function mountExample(host, example, { sourceRoot, prefix = '', playgroun
       $('save-html').disabled = false;
     }
   };
-  $('copy-code').onclick = () => copy(editor.getCode());
-  $('copy-link').onclick = () => copy(new URL(`#playground/${currentExample.id}`, location.href).href);
+  $('inspect-element').onclick = () => preview.post({ type: 'select', id: $('element-select').value });
+  $('copy-code').onclick = () => copy(editor.getCode(), 'Clipboard unavailable. Select the code or use Save JS.');
+  $('copy-link').onclick = () => {
+    const url = new URL(`#playground/${currentExample.id}`, location.href).href;
+    return copy(url, 'Copy this example link: ' + url);
+  };
   $('run').onclick = run;
   $('reset').onclick = () => {
     delete drafts[currentExample.id];

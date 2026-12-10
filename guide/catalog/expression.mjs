@@ -5,10 +5,10 @@ const group = 'Marks & expression';
 export const expression = [
   e(
     'annotations',
-    'Lyrics & annotations',
+    'Position a lyric verse',
     group,
-    'Align lyrics below notes or annotations above them.',
-    'Annotation',
+    'Move the four words above or below their notes. Their shared baseline follows the verse.',
+    'PhraseLayout',
     `${setup}
 
 const notes = score.notes('C5/q, E5, G5, C6');
@@ -85,7 +85,7 @@ if (params.bounds === 'yes') {
       number('size', 'Font size (pt)', 14, 10, 28),
       select('bounds', 'Chord bounds', 'no', ['no', 'yes']),
     ],
-    'Auto supports regular Academico/Bravura and Petaluma Script/Petaluma. Other font combinations keep the default layout. Set the chord font before formatting.'
+    'The upper row uses default spacing. Compare the lower row with Bravura or Petaluma selected in Music font. Gonville keeps the default spacing.'
   ),
   e(
     'dynamics',

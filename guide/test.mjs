@@ -472,6 +472,7 @@ throw new Error('Superseded error');`);
     await page.waitForFunction(() => String(window.getSelection()).includes('id="start"'));
     assert.equal(await page.evaluate(() => String(window.getSelection())), 'C5/h[id="start"]');
     assert.equal(await page.$eval('#render-status', (element) => element.textContent), status);
+    await page.click('#auto-run');
     await page.$eval('#editor', (element) => {
       element.textContent = '// Unrendered edit\n' + element.textContent;
       element.dispatchEvent(new Event('input', { bubbles: true }));
@@ -484,7 +485,7 @@ throw new Error('Superseded error');`);
     await page.mouse.click(location.x, location.y);
     await page.waitForFunction(() => document.querySelector('#inspection').textContent.includes('"source"'));
     assert.equal(await page.evaluate(() => String(window.getSelection())), '');
-    assert.equal(await page.$eval('#render-status', (element) => element.textContent), status);
+    assert.match(await page.$eval('#render-status', (element) => element.textContent), /Run to update/);
     assert.deepEqual(errors, []);
   });
 
@@ -569,6 +570,81 @@ throw new Error('Superseded error');`);
     await page.keyboard.press('Tab');
     assert.equal(await page.$eval('#editor', (element) => element === document.activeElement), false);
     assert.deepEqual(errors, []);
+  });
+
+  await test('the directory filters lessons and playground links open on the requested score', async () => {
+    await page.goto(origin + '/guide/');
+    await page.type('#directory-search', 'Kievan');
+    assert.ok(await page.$('#chapter-directory li[data-lesson-id="early-notation"]:not([hidden])'));
+    assert.equal(await page.$eval('[data-lesson-id="welcome"]', (item) => item.hidden), true);
+    for (const width of [320, 1440]) {
+      await page.setViewport({ width, height: 844 });
+      await visit('playground/string-mute-bend');
+      for (const selector of ['#example-picker', '.score-scroll']) {
+        assert.ok(await page.$eval(selector, (el) => el.getBoundingClientRect().top < innerHeight));
+      }
+      assert.equal(await page.$eval('#example-select', (el) => el.value), 'string-mute-bend');
+    }
+    await visit('playground/first-notes');
+    assert.equal(await page.$eval('#example-description', (el) => el.hidden), true);
+    await visit('lesson/native-handoff/native-notes');
+    assert.equal(new URL(page.url()).hash, '#lesson/native-lifecycle/native-notes');
+  });
+
+  await test('output-led exercises display the result beside their score', async () => {
+    await visit('lesson/score-reading');
+    await page.waitForSelector('#inline-output #logs', { visible: true });
+    assert.match(await page.$eval('#logs', (el) => el.textContent), /end 1\/2/);
+    const code = await page.$eval('#editor', (el) => el.textContent);
+    await edit(code.replace('C5/h[id="start"], G4/h', 'C5/q[id="start"], G4/h.'));
+    await rendered('edited onsets');
+    assert.match(await page.$eval('#logs', (el) => el.textContent), /end 1\/4/);
+    await visit('lesson/diagnostics');
+    assert.match(await page.$eval('#inline-output #logs', (el) => el.textContent), /SyntaxError/);
+    await edit((await page.$eval('#editor', (el) => el.textContent)).replace('invalid', 'D4/q'));
+    await rendered('repaired parser input');
+    assert.equal(await page.$eval('#logs', (el) => el.textContent), '[]');
+    await visit('lesson/welcome');
+    assert.equal(await page.$eval('#inline-output', (el) => el.hidden), true);
+  });
+
+  await test('keyboard inspection selects exact source and manual edits invalidate the SVG', async () => {
+    await visit('playground/named-notes');
+    await page.focus('#inspector summary');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'element-select');
+    const index = await page.$eval('#element-select', (el) =>
+      [...el.options].findIndex((option) => option.value === 'start')
+    );
+    assert.ok(index >= 0);
+    await page.keyboard.press('Home');
+    for (let i = 0; i < index; i++) await page.keyboard.press('ArrowDown');
+    assert.equal(await page.$eval('#element-select', (el) => el.value), 'start');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => String(getSelection()) === 'C5/h[id="start"]');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'editor');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    assert.notEqual(await page.evaluate(() => document.activeElement.id), 'editor');
+    await page.$eval('#editor', (el) => {
+      el.textContent = el.textContent.replaceAll('C5/h', 'D5/h');
+      el.dispatchEvent(new Event('input'));
+    });
+    assert.equal(await page.$eval('#save-svg', (el) => el.disabled), true);
+    await page.click('#run');
+    await rendered('manual edit');
+    assert.equal(await page.$eval('#save-svg', (el) => el.disabled), false);
+    await visit('lesson/references');
+    assert.equal(await page.$eval('#draft-state', (el) => el.textContent), 'Showing your saved edit');
+    assert.equal(
+      await page.$eval('#frame-host iframe', (el) => el.title),
+      'Look up notes and inspect their notation source — score preview'
+    );
+    await page.click('#reset');
+    await rendered('original example');
+    assert.match(await page.$eval('#editor', (el) => el.textContent), /C5\/h/);
   });
 
   await test('mobile layout stays within the viewport and the contents menu works', async () => {

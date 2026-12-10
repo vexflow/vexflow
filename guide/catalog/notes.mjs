@@ -49,13 +49,22 @@ export const notes = [
     'noteheads',
     'Notehead shapes',
     group,
-    'Compare cross, diamond, triangle, and slash noteheads.',
+    'Compare cross, diamond, triangle, and square noteheads.',
     'StaveNote NoteHead',
     staff(
       "['c/4', 'd/4', 'e/4', 'f/4'].map(key => score.make.note({ keys: [key + '/' + params.shape], duration: 'q' }))",
       '// The suffix after the octave selects the head shape. Remove it to compare a normal head.'
     ),
-    [select('shape', 'Shape', 'D', ['D', 'X0', 'X1', 'X2', 'T0', 'S1'])]
+    [
+      select('shape', 'Shape', 'DI', ['DI', 'X0', 'X1', 'X2', 'T0', 'S1'], {
+        DI: 'Diamond',
+        X0: 'Whole-note cross',
+        X1: 'Half-note cross',
+        X2: 'Filled cross',
+        T0: 'Open triangle',
+        S1: 'Open square',
+      }),
+    ]
   ),
   e(
     'dots',
@@ -101,7 +110,7 @@ factory.draw();`,
       select('phrase', 'Phrase', 'ascending', ['ascending', 'descending']),
       select('spacing', 'Spacing', 'proportional', ['proportional', 'engraving']),
     ],
-    'Automatic stems use a shared direction. Explicit stem choices are preserved. Use beam options autoStem: false for intentional mixed automatic stems.'
+    'Compare the seven stems as the melody crosses the middle line. They share one beam direction.'
   ),
   e(
     'tuplets',
@@ -119,7 +128,7 @@ factory.draw();`,
     'grace',
     'Grace notes',
     group,
-    'Small notes lead into a full-sized note, with an optional slur.',
+    'Toggle the slash on the two small notes before C. The slur still leads to C.',
     'GraceNote GraceNoteGroup',
     staff(
       "score.notes('C5/q, E5, G5, C6')",
@@ -133,7 +142,7 @@ notes[0].addModifier(factory.GraceNoteGroup({ notes: grace, slur: true }), 0);`
     'accidentals',
     'Accidentals',
     'Marks & expression',
-    'Alter a pitch with sharps, flats, naturals, or a cautionary accidental.',
+    'Attach a printed accidental to each note. The last sign is in parentheses.',
     'Accidental',
     staff(
       "score.notes('C5/q, D5, E5, F5')",
@@ -168,7 +177,14 @@ notes.forEach((note, index) => {
       '// Attach a fresh mark to head zero of each note so it follows that note when spaced.\nnotes.forEach(note => note.addModifier(factory.Articulation({ type: params.type, position: params.position }), 0));'
     ),
     [
-      select('type', 'Articulation', 'a.', ['a.', 'a-', 'a>', 'a^', 'a@a', 'a@u']),
+      select('type', 'Articulation', 'a.', ['a.', 'a-', 'a>', 'a^', 'a@a', 'a@u'], {
+        'a.': 'Staccato',
+        'a-': 'Tenuto',
+        'a>': 'Accent',
+        'a^': 'Marcato',
+        'a@a': 'Fermata above',
+        'a@u': 'Fermata below',
+      }),
       select('position', 'Position', 'above', ['above', 'below']),
     ]
   ),

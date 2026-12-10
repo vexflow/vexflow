@@ -1,5 +1,5 @@
 // Tutorial cover, chapter navigation and independent editable examples in reading order.
-import { examples, lessons, sections, tutorial, units } from './content.mjs';
+import { examples, lessons, sections, sourceLabels, tutorial, units } from './content.mjs';
 import { highlightCode } from './runtime/editor.mjs';
 import { mountExample } from './workbench.mjs';
 
@@ -22,10 +22,25 @@ function link(text, href) {
   element.href = href;
   return element;
 }
-/** Search lesson titles and prose; keep the tutorial steps together. */
+/** Both contents views search titles, lesson prose and illustrated subjects. */
+function lessonMatches(lesson, query) {
+  const text = [
+    lesson.title,
+    lesson.summary,
+    lesson.body.replace(/<[^>]+>/g, ' '),
+    ...lesson.features.map((f) => f.title),
+  ]
+    .join(' ')
+    .toLowerCase();
+  return query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+}
+
 function navigation() {
-  const query = $('search').value.toLowerCase().trim();
-  const words = query.split(/\s+/);
+  const query = $('search').value;
   $('navigation').replaceChildren();
   let count = 0;
   const groups = [
@@ -36,13 +51,7 @@ function navigation() {
     })),
   ];
   for (const section of groups) {
-    const found = section.lessons.filter((lesson) =>
-      words.every((word) =>
-        `${lesson.title} ${lesson.summary} ${lesson.body.replace(/<[^>]+>/g, ' ')} ${lesson.features.map((f) => f.title).join(' ')}`
-          .toLowerCase()
-          .includes(word)
-      )
-    );
+    const found = section.lessons.filter((lesson) => lessonMatches(lesson, query));
     if (!found.length) continue;
     const group = node('section', undefined, 'nav-section');
     group.append(node('h2', section.title));
@@ -70,7 +79,14 @@ function showLesson(lesson) {
   $('summary').textContent = lesson.summary;
   $('lesson').innerHTML = lesson.body;
   $('lesson').querySelectorAll('code').forEach(highlightCode);
-  $('exercise').textContent = lesson.exercise;
+  // Exercises and internal links use the same repository-authored markup as the article.
+  $('exercise').innerHTML = lesson.exercise;
+  $('exercise').closest('aside').hidden = !lesson.exercise;
+  $('summary').hidden = !lesson.summary;
+  $('section-label').hidden = lesson.id === 'playground';
+  for (const anchor of $('lesson').querySelectorAll('a[href^="repo:"]')) {
+    anchor.href = sourceRoot + anchor.getAttribute('href').slice(5);
+  }
   document.title = `${lesson.title} · VexFlow Guide`;
   $('reading').replaceChildren();
   for (const [heading, items] of [
@@ -89,7 +105,7 @@ function showLesson(lesson) {
       'Sources and API details',
       lesson.sources.map((source) =>
         source.startsWith('repo:')
-          ? [source.slice(5), sourceRoot + source.slice(5)]
+          ? [sourceLabels[source], sourceRoot + source.slice(5)]
           : [
               source.includes('wiki')
                 ? 'Original EasyScore wiki'
@@ -161,15 +177,20 @@ function directory(title, ids, numbered = false, description) {
   const list = node(numbered ? 'ol' : 'ul', undefined, 'chapter-list');
   if (numbered) {
     list.start = tutorial.indexOf(ids[0]) + 1;
-    list.style.setProperty('--chapter-start', list.start - 1);
   }
   for (const id of ids) {
     const lesson = byLesson.get(id);
     const item = node('li');
+    item.dataset.lessonId = id;
+    if (numbered) {
+      item.value = tutorial.indexOf(id) + 1;
+      item.dataset.step = String(item.value).padStart(2, '0');
+    }
     item.append(link(lesson.title, '#lesson/' + id));
     list.append(item);
   }
-  const contents = $('chapter-directory');
+  const contents = node('section');
+  $('chapter-directory').append(contents);
   contents.append(node('h2', title));
   if (description) contents.append(node('p', description));
   contents.append(list);
@@ -184,18 +205,46 @@ for (const section of sections.filter((section) => section.id !== 'playground'))
     );
 }
 
+/** Keep original chapter numbers while narrowing the directory. */
+$('directory-search').oninput = () => {
+  const query = $('directory-search').value;
+  let count = 0;
+  for (const group of $('chapter-directory').children) {
+    let matches = 0;
+    for (const item of group.querySelectorAll('li')) {
+      item.hidden = !lessonMatches(byLesson.get(item.dataset.lessonId), query);
+      if (!item.hidden) matches++;
+    }
+    group.hidden = matches === 0;
+    count += matches;
+  }
+  $('directory-result').textContent = query.trim()
+    ? count
+      ? count + (count === 1 ? ' lesson' : ' lessons')
+      : 'No lessons found. Try “lyrics” or “tuplet”.'
+    : '';
+};
+
 /** Reparent without unloading the iframe where supported. Other browsers reuse the cached bundle. */
 function placeExample(host, example, parked, playground = false) {
   const bench = parked.shift();
   if (bench) {
     host.moveBefore(bench.panel, null);
-    bench.setMode(playground);
+    bench.setMode(playground, host.hasAttribute('data-output'));
     bench.showExample(example);
     return bench;
   }
   const prefix = workbenches.length ? `example-${workbenches.length + 1}-` : '';
   return mountExample(host, example, { sourceRoot, prefix, playground });
 }
+
+/** Preserve links to studies that now live beside their full explanation. */
+const movedExamples = new Map([
+  ['lesson/native-handoff/native-notes', 'native-lifecycle/native-notes'],
+  ['lesson/score-reading/redraw', 'styles-lesson/redraw'],
+  ['lesson/beaming/automatic-beams', 'automatic-beaming/automatic-beams'],
+  ['lesson/automatic-beaming/beam-groups', 'beaming/beam-groups'],
+]);
 
 /** A lesson owns its editors. Example fragments scroll to one without replacing its siblings. */
 function route(focus = false) {
@@ -204,6 +253,11 @@ function route(focus = false) {
     path = decodeURIComponent(location.hash.slice(1)).split('/');
   } catch {
     /* Show the index for malformed links. */
+  }
+  const destination = movedExamples.get(path.join('/'));
+  if (destination) {
+    location.replace('#lesson/' + destination);
+    return;
   }
   const playground = path[0] === 'playground' || (path[0] === 'lesson' && path[1] === 'playground');
   const lesson = playground ? byLesson.get('playground') : path[0] === 'lesson' ? byLesson.get(path[1]) : undefined;
@@ -239,11 +293,13 @@ function route(focus = false) {
     document.title = 'The VexFlow Tutorial · VexFlow Guide';
   } else {
     if (changed) showLesson(lesson);
-    $('playground-panel').hidden = $('example-picker').hidden = $('example-description').hidden = !playground;
+    $('playground-panel').hidden = $('example-picker').hidden = !playground;
     if (playground) {
       const example = byExample.get(path[1]) ?? byExample.get('first-notes');
       $('example-select').value = example.id;
+      $('example-description').hidden = !example.description || example.description === example.title;
       $('example-description').textContent = example.description;
+      document.title = example.title + ' · Notation playground · VexFlow';
       if (changed) workbenches.push(placeExample($('playground-example'), example, parked, true));
       else workbenches[0].showExample(example);
     } else if (changed) {

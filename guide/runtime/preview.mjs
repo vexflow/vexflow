@@ -51,6 +51,12 @@ export class Preview {
     };
     window.addEventListener('message', this.receive);
   }
+  /** Keep the accessible name with the score when a frame is reused or recreated. */
+  setTitle(title) {
+    this.title = title;
+    if (this.frame) this.frame.title = title;
+  }
+
   /** Lay out at full score resolution, then fit the scaled result to the preview column. */
   getWidth() {
     return Math.max(280, Math.round(this.host.clientWidth / previewScale));
@@ -119,7 +125,7 @@ export class Preview {
 
   createFrame() {
     const frame = document.createElement('iframe');
-    frame.title = 'Interactive VexFlow score';
+    frame.title = this.title;
     frame.setAttribute('sandbox', 'allow-scripts');
     this.frame = frame;
     frame.style.width = `${100 / previewScale}%`;

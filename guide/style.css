@@ -810,12 +810,8 @@ footer a {
   border-top: 1px solid var(--line);
   padding: 10px 0;
 }
-ol.chapter-list {
-  counter-reset: chapter var(--chapter-start, 0);
-}
 ol.chapter-list li::before {
-  counter-increment: chapter;
-  content: counter(chapter, decimal-leading-zero);
+  content: attr(data-step);
   font:
     italic 15px Georgia,
     serif;
@@ -873,5 +869,107 @@ ol.chapter-list li::before {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: baseline;
+  }
+}
+
+/* Directory filtering preserves the printed chapter numbers and hides empty units. */
+.directory-filter,
+.draft-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.directory-filter {
+  margin-top: 22px;
+}
+.directory-filter input,
+.sidebar input {
+  border-color: #78877c;
+}
+.directory-filter input {
+  padding: 6px 10px;
+  max-width: 100%;
+}
+#directory-result:empty {
+  display: none;
+}
+.draft-bar {
+  padding: 4px 14px;
+  justify-content: space-between;
+}
+.editor-bar .draft-bar {
+  padding: 0;
+}
+.draft-bar .draft {
+  color: #46594d;
+  font-size: 12px;
+  margin: 0;
+}
+.editor-help,
+.inline-output,
+.control-hint {
+  padding: 6px 14px;
+  margin: 0;
+}
+.workbench .editor-help {
+  margin: 0;
+  font-size: 12px;
+  color: #46594d;
+}
+.inline-output pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 4px 0;
+}
+.controls .control-hint {
+  flex-basis: 100%;
+  padding: 0;
+  font-size: 12px;
+}
+[data-part='element-select'] {
+  display: block;
+  margin: 6px 0;
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  .site-header nav {
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+  .site-header nav a,
+  .nav-section a,
+  .pagination a,
+  .workbench-heading a,
+  .cover-links a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .nav-section a {
+    display: flex;
+  }
+  #menu,
+  #example-select,
+  .workbench button,
+  .workbench select,
+  .controls input,
+  .sidebar input,
+  .directory-filter input,
+  .start-reading,
+  .workbench summary,
+  .workbench label:has(input[type='checkbox']) {
+    min-height: 44px;
+  }
+  #menu,
+  .workbench label:has(input[type='checkbox']) {
+    align-items: center;
+  }
+  .workbench summary {
+    align-content: center;
+  }
+  .workbench label:has(input[type='checkbox']) {
+    display: inline-flex;
   }
 }

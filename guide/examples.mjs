@@ -1,12 +1,11 @@
 // Complete teaching examples. Each runs in the guide preview environment.
-const setup = `// Draw into the guide's score container at the available width.
-const score = VF.EasyScore.create({
+const setup = `const score = VF.EasyScore.create({
   renderer: { elementId: 'score', width, height },
 });`;
 
 /** Keep beginner examples strict so rhythm errors are visible while learning. */
 function stave(body, meter = '4/4') {
-  return `${setup}\n${body}\n// Count the beats in a voice, then place that voice on the five staff lines.\nconst voice = score.voice(notes, { time: '${meter}' });
+  return `${setup}\n${body}\nconst voice = score.voice(notes, { time: '${meter}' });
 score.system({ x: 20, y: 50, width: width - 40 })
   .addStave({ voices: [voice] })
   .addClef('treble').addTimeSignature('${meter}');
@@ -14,8 +13,8 @@ score.draw();`;
 }
 
 /** Use the playground example format; controls are optional. */
-function example(id, title, code, api = 'EasyScore System') {
-  return { id, title, code, api: api.split(' '), controls: [], group: 'Guide examples', description: title, tips: '' };
+function example(id, title, code, api = 'EasyScore System', description = '') {
+  return { id, title, code, api: api.split(' '), controls: [], group: 'Guide examples', description };
 }
 
 /** Keep the print document at physical size and scale only its on-screen preview. */
@@ -268,7 +267,8 @@ const composition = score.compose({ sheet: { x: 20, y: 30, width: width - 40 }, 
 score.draw({ retain: true });
 const reader = new VF.ScoreNavigation(composition, staves);
 for (const event of reader.events) console.log(event.id, event.onset, event.label);`,
-    'EasyScore ScoreNavigation'
+    'EasyScore ScoreNavigation',
+    'Read the two event IDs and their onsets in Example environment and output.'
   ),
 
   example(
@@ -435,7 +435,8 @@ console.log(JSON.stringify(result.diagnostics, null, 2));
 score.system({ x: 20, y: 50, width: width - 40 })
   .addStave({ voices: [score.voice(score.notes('C4/w'))] }).addClef('treble');
 score.draw();`,
-    'EasyScore'
+    'EasyScore',
+    'Replace invalid with D4/q. An empty array in Example environment and output means the phrase parsed.'
   ),
   example(
     'native-stave',
@@ -545,7 +546,8 @@ const beams = score.autoBeam(notes, {
 beams[2].setStyle({ fillStyle: '#b74632', strokeStyle: '#b74632' });`,
       '7/8'
     ),
-    'EasyScore Beam Fraction'
+    'EasyScore Beam Fraction',
+    'Count the stems under the last beam. Change the fractions to move the group of three to the start.'
   ),
   example(
     'named-notes',
@@ -580,7 +582,8 @@ system.addStave({ voices: [score.voice(bass)] }).addClef('bass');
 system.addConnector('brace');
 score.factory.getContext().resize(width, 300);
 score.draw();`,
-    'EasyScore build withDefaults System'
+    'EasyScore build withDefaults System',
+    'Find Rolled back: true in Example environment and output. The bass notes come from the successful edit.'
   ),
   example(
     'owned-spans',

@@ -35,7 +35,6 @@
           Contents <span aria-hidden="true">☰</span>
         </button>
         <div id="contents">
-          <p class="eyebrow">The user guide</p>
           <label for="search">Find a lesson</label>
           <input id="search" type="search" placeholder="Try “beams” or “lyrics”" />
           <nav id="navigation" aria-label="Lessons"></nav>
@@ -69,6 +68,8 @@
               <a href="#lesson/notation/chord-and-answer"
                 ><img
                   src="./assets/chord-and-answer.png"
+                  width="760"
+                  height="300"
                   alt="A C major chord held for two beats, followed by a single G for two beats."
               /></a>
               <figcaption>
@@ -76,13 +77,17 @@
               </figcaption>
             </figure>
           </div>
+          <div class="directory-filter">
+            <label for="directory-search">Find a lesson</label>
+            <input id="directory-search" type="search" placeholder="Try “lyrics” or “tuplet”" />
+          </div>
+          <p id="directory-result" role="status"></p>
           <div id="chapter-directory"></div>
         </section>
         <div id="chapter" hidden>
           <p class="eyebrow" id="section-label">Tutorial</p>
           <h1 id="title">VexFlow User Guide</h1>
           <p class="lead" id="summary">Learn to draw music, one example at a time.</p>
-          <article id="lesson"></article>
 
           <div id="playground-panel" hidden>
             <div id="example-picker" hidden>
@@ -92,6 +97,7 @@
             <p id="example-description" hidden></p>
             <div id="playground-example"></div>
           </div>
+          <article id="lesson"></article>
           <aside class="exercise">
             <p class="eyebrow">Exercise</p>
             <p id="exercise"></p>
@@ -114,12 +120,15 @@
           </div>
           <a id="open-playground" href="#playground/first-notes">Open in playground →</a>
         </div>
+        <div class="draft-bar"><span class="draft" id="draft-state"></span><button id="reset">Reset</button></div>
         <div class="score-scroll"><div id="frame-host"></div></div>
         <div class="status-bar">
           <span id="render-status" role="status">Loading example…</span><span>SVG preview</span>
         </div>
         <pre id="render-error" role="alert" hidden></pre>
+        <div id="inline-output" class="inline-output" hidden><strong>Output</strong></div>
         <div id="controls" class="controls"></div>
+        <p id="editor-help" class="editor-help">JavaScript · Ctrl or ⌘ + Enter to run · Escape, then Tab to leave</p>
         <div
           id="editor"
           class="editor language-javascript"
@@ -129,9 +138,8 @@
           spellcheck="false"
         ></div>
         <div class="editor-bar">
-          <span>JavaScript <span class="draft" id="draft-state"></span></span>
           <div>
-            <label><input type="checkbox" id="auto-run" /> Run as you type</label><button id="reset">Reset</button
+            <label><input type="checkbox" id="auto-run" /> Run as you type</label
             ><button id="run" class="primary">Run <span aria-hidden="true">▶</span></button>
           </div>
         </div>
@@ -150,15 +158,18 @@
           </div>
           <details id="inspector">
             <summary>Inspect notation</summary>
-            <p>Hover over a note or click to pin it. The inspector shows the selected notation element.</p>
+            <p>Click a note to pin it, or choose an element and select Inspect to locate it in the score and source.</p>
+            <label for="element-select">Notation element</label>
+            <select id="element-select"></select
+            ><button id="inspect-element" disabled>Inspect</button>
             <pre id="inspection">No element selected.</pre>
           </details>
           <details class="export">
             <summary>Copy or download this example</summary>
             <div class="editor-footer">
-              <span>⌘ / Ctrl + Enter to run · Escape, then Tab to leave</span>
+              <span>The example link opens the original. Save HTML to share your edits.</span>
               <div>
-                <button id="copy-code">Copy code</button><button id="copy-link">Copy link</button
+                <button id="copy-code">Copy code</button><button id="copy-link">Copy original example link</button
                 ><button id="save-js">Save JS</button><button id="save-html">Save HTML</button>
               </div>
             </div>
@@ -170,7 +181,8 @@
               <code>score</code> container are supplied by the preview. Fonts are loaded before execution.
             </p>
             <pre><code id="params-code" class="language-javascript"></code></pre>
-            <pre id="logs" aria-label="Console output"></pre>
+            <p id="render-details"></p>
+            <div id="environment-output"><pre id="logs" aria-label="Console output"></pre></div>
           </details>
           <p class="example-links" id="api-links"></p>
         </details>

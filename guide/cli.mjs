@@ -74,10 +74,23 @@ export async function build() {
       if (!ids.has(id)) throw new Error(`Missing example ${id} for lesson ${lesson.id}`);
     }
   }
+  // Show the reference document's own title. Source links retain the exact implementation filename.
+  const sourceLabels = {};
+  for (const source of new Set(lessons.flatMap((lesson) => lesson.sources))) {
+    if (!source.startsWith('repo:')) continue;
+    const path = source.slice(5);
+    if (path.endsWith('.md')) {
+      const doc = await readFile(join(root, path), 'utf8');
+      sourceLabels[source] = doc.match(/^# (.+)$/m)?.[1] ?? path;
+    } else {
+      const file = path.split('/').at(-1);
+      sourceLabels[source] = path.startsWith('tests/') ? 'SVG export tests' : 'Source · ' + file;
+    }
+  }
   assets.set(
     'content.mjs',
     Buffer.from(
-      `// Generated from guide/content.mjs.\nexport const units = ${JSON.stringify(units)};\nexport const tutorial = ${JSON.stringify(tutorial)};\nexport const sections = ${JSON.stringify(sections)};\nexport const lessons = ${JSON.stringify(lessons)};\nexport const examples = ${JSON.stringify(formatted)};\n`
+      `// Generated from guide/content.mjs.\nexport const units = ${JSON.stringify(units)};\nexport const tutorial = ${JSON.stringify(tutorial)};\nexport const sections = ${JSON.stringify(sections)};\nexport const sourceLabels = ${JSON.stringify(sourceLabels)};\nexport const lessons = ${JSON.stringify(lessons)};\nexport const examples = ${JSON.stringify(formatted)};\n`
     )
   );
   const { VERSION: version, ID: commit } = createRequire(import.meta.url)(library).BUILD;

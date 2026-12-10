@@ -41,7 +41,7 @@ Do not commit generated screenshots. Attach relevant ones to the issue with `gh 
 | `guide/test.mjs`      | Browser and upload regressions                                   |
 
 Lesson IDs are stable fragment links such as `#lesson/notation`. The tutorial index and page turns follow the units in `guide/curriculum.mjs`. That file also maps lessons to illustrated entries in the feature catalog. Instrument and publication lessons are in `guide/feature-lessons.mjs`.
-Place a marker such as `<div data-example="two-pitches"></div>` in the article directly after the passage it illustrates. The guide reads the example list from these markers. Each gets its own editable score. A link such as `#lesson/notation/two-pitches` scrolls directly to that editor.
+Place a marker such as `<div data-example="two-pitches"></div>` in the article directly after the passage it illustrates. The guide reads the example list from these markers. Each gets its own editable score. Add the boolean attribute `data-output` to the marker when the lesson asks readers to inspect the log beneath that score. A link such as `#lesson/notation/two-pitches` scrolls directly to that editor.
 Playground links use `#playground/notes`.
 Keep IDs unchanged when revising titles. These routes need no server-side rewrite rules.
 
@@ -54,7 +54,7 @@ The header displays the version and links to the commit recorded inside the bund
 but the commit link cannot describe those edits; commit before publishing.
 
 Each teaching example uses the same metadata: `id`, `title`, `group`, `description`,
-`code`, `api`, `controls`, and `tips`. Snippets receive `VF`, `width`, `height`, `ink`, and `params`.
+`code`, `api`, `controls`, and an optional `controlHint`. Snippets receive `VF`, `width`, `height`, `ink`, and `params`.
 They render SVG into `div#score`. The runtime loads fonts before drawing.
 Keep beginner examples in strict voice mode. Explain any deliberate soft-mode example.
 
@@ -81,12 +81,12 @@ Run `npm run guide:test` against the combined source. The tests render every exa
   Each run clears the previous score, inspection state, and tracked timers and listeners.
   Use Reset to clear arbitrary global changes made by edited code.
 - Inline examples run as you type by default. The playground offers the same option. Ctrl/Command+Enter runs immediately. Escape, then Tab leaves the editor.
-- Clicking a parsed note selects its notation when one exact, unescaped source literal matches the unchanged editor.
+- Clicking a parsed note, or choosing its entry under **Inspect notation** and activating **Inspect**, selects its notation when one exact, unescaped source literal matches the unchanged editor.
   Ambiguous, computed, or stale source is inspected without selecting guessed text.
-- Copy link points to the original example. It does not upload or share a draft.
+- **Copy original example link** opens the original example. **Save HTML** includes local edits.
 - Save JS includes parameter values and the environment variables the app must provide.
 - Save HTML includes the current library, selected fonts, code, and controls in a standalone page.
-- Save SVG embeds the selected music and text fonts. It does not convert glyphs to paths.
+- A manual code edit disables **Save SVG** until the current code renders successfully. Save SVG embeds the selected music and text fonts. It does not convert glyphs to paths.
   See [portable SVG](portable-svg.md) for path-only export and font-license requirements.
 - User code runs inside the guide’s `sandbox="allow-scripts"` iframe with network access disabled.
   Arbitrary synchronous infinite loops are outside the timeout's guarantees.

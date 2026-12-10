@@ -11,39 +11,39 @@ const group = 'Layout & composition';
 export const layout = [
   e(
     'easyscore-first-score',
-    'EasyScore: first score',
+    'Tie the lowest head in two chords',
     group,
     'Create notes, an annotation, a tie, a voice, and a system through EasyScore.',
     'EasyScore Annotation StaveTie Voice System',
     `// Follow the lowest C from chord to chord. Head index zero on both ends ties only that pitch.
 (${createEasyScoreExample.toString()})(VF, { elementId: 'score', width, height }, ink);`,
     [],
-    'EasyScore.create() validates before construction. Helpers return native VexFlow objects. Typed helpers cover all notation families; native setters remain available.'
+    'Head index zero ties the lowest C in both chords.'
   ),
   e(
     'easyscore-references',
-    'EasyScore: references & extensions',
+    'Find a note and adopt a native marking',
     group,
     'Resolve named notes, adopt native extensions, and click parsed notes to select their source.',
     'EasyScore getElement getNote getSource adopt Annotation StaveTie Curve',
     `// Click either C4 note to select its notation in this editor.
 (${createEasyScoreReferencesExample.toString()})(VF, { elementId: 'score', width, height }, ink);`,
     [],
-    'IDs are local to each score. Adopted notes and drawables share the normal retained lifecycle. Native objects have no notation source. Inspector selection requires one unescaped matching literal; computed or ambiguous input is shown without guessing an editor location.'
+    'Select either named C to locate its spelling in the editor. The separately constructed native note has no source string.'
   ),
   e(
     'easyscore-families',
-    'EasyScore: notes & modifiers',
+    'Attach markings to a melody',
     group,
     'Typed notes, percussion heads, native modifiers, and grace groups through one score.',
     'EasyScore StaveNote Accidental Articulation Ornament Tremolo Vibrato Parenthesis Dot ChordSymbol GraceNoteGroup NoteSubGroup Stroke TextNote',
     `(${renderEasyScoreFamilies.toString()})(VF, { elementId: 'score', width, height }, params.family, ink);`,
     [select('family', 'Family', 'modifiers', ['modifiers', 'accidentals', 'text', 'grace', 'percussion', 'sequence'])],
-    'Typed notes preserve native fields and head codes. Grace/subnote groups own their children. Set note duration dots explicitly; a Dot modifier alone changes only the appearance.'
+    'In the accidentals study, the dot on F is a printed mark. Its quarter-note duration stays the same.'
   ),
   e(
     'easyscore-rhythm',
-    'EasyScore: rhythm & relationships',
+    'Group beats and span notes',
     group,
     'Odd-meter voices, nested tuplets, owned spans, partial endpoints, and timed dynamics.',
     'EasyScore Beam Tuplet StaveTie Curve StaveHairpin StaveLine TextBracket VibratoBracket PedalMarking TextDynamics Crescendo',
@@ -62,11 +62,11 @@ export const layout = [
         'dynamics',
       ]),
     ],
-    'Beam groups use exact Fractions and preserve explicit stems by default. Create tuplets before voices. Spans draw through the score; row-break segments remain explicit.'
+    'Choose tuplets to see why their adjusted durations must reach the voice before it counts the bar.'
   ),
   e(
     'easyscore-structure',
-    'EasyScore: tablature & staff structure',
+    'Mark frets, repeats, and staff changes',
     group,
     'Tablature, bends, grace groups, inline changes, rests, repeats, and staff markings.',
     'EasyScore TabNote GraceTabNote TabSlide TabTie Bend Stave Clef KeySignature TimeSignature MultiMeasureRest RepeatNote GlyphNote',
@@ -83,11 +83,11 @@ export const layout = [
         'connector',
       ]),
     ],
-    'Staff modifiers draw through their stave. Inline clefs and signatures change appearance; update note options explicitly. Tab tuning stays a separate native utility.'
+    'Choose labels for the metronome mark, or connector for the brace between two staves.'
   ),
   e(
     'easyscore-composition',
-    'EasyScore: responsive composition',
+    'Wrap a keyboard passage with a pickup',
     group,
     'A grand staff with pickup, opposing voices, triplets, changing meter, key-aware accidentals, and inline state.',
     'EasyScore compose Sheet System Voice Fraction Accidental',
@@ -96,7 +96,7 @@ export const layout = [
       number('sheetWidth', 'Width', 640, 320, 1000, 20),
       select('spacing', 'Spacing', 'engraving', ['engraving', 'proportional']),
     ],
-    'Each measure is a native System. Tuplets precede voices; all voices share the actual span. Signatures repeat at every measure here, so any measure can begin a row. Use Sheet.getRows() to inspect overflow.'
+    'Narrow the width and find the first full bar after the pickup. Each new row repeats the current signatures.'
   ),
   e(
     'proportional-spacing',
@@ -144,7 +144,7 @@ for (let beat = 0; beat <= 4; beat++) {
 }
 ctx.restore();`,
     [number('scale', 'Pixels per quarter', 140, 120, 180, 10), select('voices', 'Voices', 'two', ['one', 'two'])],
-    'Set spacing on Formatter, or System.details. Omit pixelsPerQuarter to fit a supplied width. Crowded notation reports the minimum scale and width instead of moving notes off the grid.'
+    'At 140 score pixels per quarter, each sixteenth spans 35 score pixels in the lower row.'
   ),
   e(
     'voices',
@@ -156,9 +156,13 @@ ctx.restore();`,
 // Opposite stems make it possible to read the two independent rhythms on one stave.
 const upper = score.voice(score.notes('C5/h, D5', { stem: 'up' }));
 const lower = score.voice(score.notes('G4/q, A4, B4, A4', { stem: 'down' }));
-factory.System({ x: 30, y: 65, width: width - 60 })
-  .addStave({ voices: [upper, lower] }).addClef('treble');
-factory.draw();`
+const context = factory.getContext();
+const stave = new VF.Stave(30, 65, width - 60).addClef('treble');
+stave.setContext(context).draw();
+// Both voices need the same beat positions before either line is drawn.
+const voices = [upper, lower];
+new VF.Formatter().joinVoices(voices).formatToStave(voices, stave);
+for (const voice of voices) voice.draw(context, stave);`
   ),
   e(
     'sheet',
@@ -200,7 +204,7 @@ factory.draw();`,
       '// Look for the empty second beat between C and E. It still counts toward the bar.'
     ),
     [],
-    'The empty second beat is intentional. GhostNote contributes time and spacing without a visible notehead.'
+    'Count the empty second beat between C and E.'
   ),
   e(
     'repeat-notes',

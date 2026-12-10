@@ -41,7 +41,7 @@ factory.Stave({ x: 35, y: 65, width: width - 70,
   options: { numLines: params.lines, spacingBetweenLinesPx: params.spacing }
 });
 factory.draw();`,
-    [number('lines', 'Lines', 5, 1, 8), number('spacing', 'Spacing', 10, 5, 20)]
+    [number('lines', 'Lines', 5, 1, 8), number('spacing', 'Line spacing (px)', 10, 5, 20)]
   ),
   e(
     'keys',
@@ -61,7 +61,7 @@ factory.draw();`,
     'meter',
     'Time signatures',
     group,
-    'Show simple, compound, common, and cut time.',
+    'Change the printed meter. The four quarter notes stay the same.',
     'TimeSignature',
     staff(
       "score.notes('C5/q, E5, G5, C6')",
@@ -84,15 +84,21 @@ stave.setBegBarType(VF.Barline.type.REPEAT_BEGIN);
 stave.setEndBarType(VF.Barline.type[params.ending]);
 score.draw();`,
     [
-      select('ending', 'End barline', 'REPEAT_END', [
-        'SINGLE',
-        'DOUBLE',
-        'END',
-        'REPEAT_BEGIN',
+      select(
+        'ending',
+        'End barline',
         'REPEAT_END',
-        'REPEAT_BOTH',
-        'NONE',
-      ]),
+        ['SINGLE', 'DOUBLE', 'END', 'REPEAT_BEGIN', 'REPEAT_END', 'REPEAT_BOTH', 'NONE'],
+        {
+          SINGLE: 'Single',
+          DOUBLE: 'Double',
+          END: 'Final',
+          REPEAT_BEGIN: 'Begin repeat',
+          REPEAT_END: 'End repeat',
+          REPEAT_BOTH: 'Double repeat',
+          NONE: 'No barline',
+        }
+      ),
     ]
   ),
   e(
@@ -174,14 +180,20 @@ factory.draw();`,
       ".addClef('treble').setRepetitionType(VF.Repetition.type[params.mark], 0)"
     ),
     [
-      select('mark', 'Instruction', 'CODA_RIGHT', [
+      select(
+        'mark',
+        'Instruction',
         'CODA_RIGHT',
-        'SEGNO_LEFT',
-        'DC',
-        'DC_AL_CODA',
-        'DS_AL_FINE',
-        'FINE',
-      ]),
+        ['CODA_RIGHT', 'SEGNO_LEFT', 'DC', 'DC_AL_CODA', 'DS_AL_FINE', 'FINE'],
+        {
+          CODA_RIGHT: 'Coda on right',
+          SEGNO_LEFT: 'Segno on left',
+          DC: 'Da capo',
+          DC_AL_CODA: 'Da capo al coda',
+          DS_AL_FINE: 'Dal segno al fine',
+          FINE: 'Fine',
+        }
+      ),
     ]
   ),
   e(

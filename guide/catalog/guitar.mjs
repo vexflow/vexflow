@@ -13,7 +13,6 @@ function example(id, title, description, code, api) {
     api: api.split(' '),
     group: 'Strings & tablature',
     controls: [],
-    tips: description,
   };
 }
 

@@ -42,7 +42,7 @@ export const strings = [
     tab(
       '// The wave begins at the second fret number. Its width controls the length of the printed mark.\nnotes[1].addModifier(new VF.Vibrato().setVibratoWidth(params.length), 0);'
     ),
-    [number('length', 'Wave length', 45, 15, 90)]
+    [number('length', 'Mark width (px)', 45, 15, 90)]
   ),
   e(
     'tab-slides',
@@ -102,6 +102,15 @@ new VF.TabTie({ firstNote: notes[0], lastNote: notes[1], firstIndexes: [0], last
       "score.notes('(C4 E4 G4 C5)/h, (D4 F4 A4 D5)')",
       '// The mark belongs to the whole chord and suggests the order in which to strike its strings.\nnotes.forEach(note => note.addModifier(new VF.Stroke(params.type), 0));'
     ),
-    [select('type', 'Stroke type', 3, [1, 2, 3, 4, 5, 6])]
+    [
+      select('type', 'Stroke type', 3, [1, 2, 3, 4, 5, 6], {
+        1: 'Brush down',
+        2: 'Brush up',
+        3: 'Roll down',
+        4: 'Roll up',
+        5: 'Rasgueado down',
+        6: 'Rasgueado up',
+      }),
+    ]
   ),
 ];
