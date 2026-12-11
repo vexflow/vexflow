@@ -7,7 +7,7 @@ export const notes = [
     'notes',
     'Notes & stems',
     group,
-    'Create notes from pitch and duration strings. Adjust stem direction.',
+    'Write a melody with pitch names and durations, then try pointing the stems up or down.',
     'StaveNote Stem Flag EasyScore',
     staff(
       'score.notes(params.phrase, { stem: params.stem })',
@@ -34,7 +34,7 @@ export const notes = [
     'chords',
     'Chords & seconds',
     group,
-    'Stack pitches and inspect how adjacent noteheads shift to avoid one another.',
+    'Put two pitches a step apart in a chord. See how the noteheads shift to make room.',
     'StaveNote NoteHead',
     staff(
       'score.notes(params.phrase, { stem: params.stem })',
@@ -70,7 +70,7 @@ export const notes = [
     'dots',
     'Dotted notes',
     group,
-    'Render single and double augmentation dots beside noteheads.',
+    'Compare a dotted note with a double-dotted one.',
     'Dot StaveNote',
     staff(
       "score.notes('C5/q., D5/8, E5/q.., G5/16')",
@@ -90,7 +90,7 @@ export const notes = [
     'beamed-tuplets',
     'Beamed tuplets',
     group,
-    'Keep all seven stems on the same side of a 7:4 beam, including when pitches cross the middle line.',
+    'Follow all seven stems under one beam as the melody crosses the middle line.',
     'Tuplet Beam EasyScore Formatter',
     `${setup}
 const phrase = params.phrase === 'ascending'
@@ -110,13 +110,13 @@ factory.draw();`,
       select('phrase', 'Phrase', 'ascending', ['ascending', 'descending']),
       select('spacing', 'Spacing', 'proportional', ['proportional', 'engraving']),
     ],
-    'Compare the seven stems as the melody crosses the middle line. They share one beam direction.'
+    'Reverse the melody and check that the stems still point the same way.'
   ),
   e(
     'tuplets',
     'Tuplets',
     group,
-    'Fit a group of notes into a different rhythmic span.',
+    'Fit six eighth notes into the time of two, four, or eight.',
     'Tuplet',
     staff(
       "score.notes('C5/8, D5, E5, G5, E5, D5')",

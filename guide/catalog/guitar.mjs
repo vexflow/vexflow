@@ -20,7 +20,7 @@ export const guitar = [
   example(
     'rasgueado-golpe',
     'Rasgueado with a simultaneous golpe',
-    'Play a measured rasgueado, reverse the arrow convention and keep the golpe on beat two.',
+    'Switch the arrow convention and find the tap on beat two in both the staff and the tab.',
     `${setup}
 const guitar = new VF.FrettedInstrument();
 const grip = [
@@ -186,7 +186,7 @@ score.draw({ retain: true });`,
   example(
     'bossa-anticipation',
     'Bossa nova bass and tied anticipation',
-    'Keep the bass sounding under the tied anticipation and the muted upper-string attack.',
+    'Hold the upper chord across the barline as you play the new bass note.',
     `${setup}
 const guitar = new VF.FrettedInstrument();
 const chord = [

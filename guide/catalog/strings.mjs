@@ -61,7 +61,7 @@ new VF.TabSlide({ firstNote: notes[0], lastNote: notes[1], firstIndexes: [0], la
     'tab-ties',
     'Hammer-ons & pull-offs',
     group,
-    'Label a tablature tie as a hammer-on or pull-off.',
+    'Connect two frets with a curve and label it H for a hammer-on or P for a pull-off.',
     'TabTie',
     tab(
       '',

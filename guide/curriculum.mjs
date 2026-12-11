@@ -5,14 +5,12 @@ import { sections as catalog } from '../tools/features/catalog.mjs';
 export const units = [
   {
     title: 'Getting started',
-    description:
-      'The opening lessons introduce the staff, the spelling of pitches and durations, and how to count a measure when two voices are playing at once.',
+    description: 'Start with four notes. Change the rhythm, write a chord, and try two melodies on one staff.',
     lessons: ['welcome', 'choose-api', 'notation', 'meter', 'beaming', 'tuplets-lesson', 'polyphony'],
   },
   {
     title: 'Writing with EasyScore',
-    description:
-      'Noteheads and articulations describe individual sounds, while beams, ties, and phrase markings show how notes belong together.',
+    description: 'Give a note an accent, join two notes with a tie, or draw a slur over a phrase.',
     lessons: [
       'typed-notes',
       'automatic-beaming',
@@ -25,8 +23,7 @@ export const units = [
   },
   {
     title: 'Building a score',
-    description:
-      'A piece that spans several measures can include a pickup, a change of key, or a second verse sung to the same melody.',
+    description: 'Write a pickup, change keys, and add lyrics and chord symbols. Then try a piano part for two hands.',
     lessons: [
       'measures',
       'structured-composition',
@@ -40,7 +37,7 @@ export const units = [
   {
     title: 'Writing for instruments',
     description:
-      'Guitarists, harpists, drummers, and wind players read different instructions from their parts. Each lesson pairs the performer’s view with the code that produces it.',
+      'Write guitar tab, mark a drum pattern, or show a harpist when to change pedals. You can also try chant and lute tablature.',
     lessons: [
       'easy-tablature',
       'chord-frames',
@@ -54,7 +51,7 @@ export const units = [
   {
     title: 'Layout, parts, and applications',
     description:
-      'A finished score can become a printed edition, a part for one player, or an interactive score that readers can navigate by note. The final lesson introduces the native API.',
+      'Turn a duet into printed parts, build an interactive score, and learn how to draw a staff with the native API.',
     lessons: [
       'page-layout',
       'performing-parts',

@@ -5,18 +5,18 @@ export function featureLessons(lesson) {
       'lead-sheets',
       'tutorial',
       'Lead sheets, chord symbols, and lyrics',
-      'Setting words and chord changes to a melody.',
-      `<p>A lead sheet gives a singer and an accompanist enough information to perform from the same staff. The singer follows the notes and syllables, while the accompanist reads a chord name such as Cmaj7 and chooses a voicing. In EasyScore you can attach both a lyric and a chord symbol to the note where the change takes place.</p>
-<h2>Place the words and harmony</h2>
-<p>The first melody has two dotted quarter notes in 6/8, each taking three of the six eighths in the measure. The word “Daylight” divides into two syllables, with “Day” on C and “light” on G. Above that second attack, G7/B asks the accompanist for a G dominant seventh chord with B as its bass.</p>
+      'Put the words below a melody and the chord changes above it.',
+      `<p>A singer and a guitarist can read the same lead sheet. The singer follows the notes and syllables. The guitarist reads a chord name like Cmaj7 and chooses how to play it.</p>
+<h2>Sing “Daylight”</h2>
+<p>The two dotted quarters each take three eighth notes in 6/8. Sing “Day” on C and “light” on G. The G7/B above “light” tells the guitarist to play G7 with B in the bass.</p>
 <div data-example="sung-phrase"></div>
-<p>Find <code>id="light"</code> in the note string, then look for the same name in <code>verses</code> and <code>chords</code>. If you change G4 to A4, the syllable still belongs to the second note and the chord still reads G7/B. To change the accompaniment, edit the harmony entry attached to that ID.</p>
-<p>Each inner array in <code>verses</code> provides another line of words. The <code>hyphenAfter</code> flag joins syllables that fall on separate attacks. To sing two syllables on one attack, replace the first entry with <code>{ note: 'day', text: 'la', elideWith: 'mi' }</code> and look for the undertie beneath C.</p>
-<h2>Choose how to specify a chord symbol</h2>
-<p>In the second study, compare the size of the first chord’s root and major-seventh suffix with the raised flat ninth on the second chord. Change the first root from C to F. Its major-seventh suffix stays beside F, and the raised flat ninth stays on G.</p>
+<p>Find <code>id="light"</code> in the melody, then look for <code>light</code> in <code>verses</code> and <code>chords</code>. Change G4 to A4. Both the syllable and G7/B stay with the second note because they use its name.</p>
+<p>Each array inside <code>verses</code> gives you another line of words. Use <code>hyphenAfter</code> to join syllables on different notes. To sing two on one note, try <code>{ note: 'day', text: 'la', elideWith: 'mi' }</code> and look for the curve joining them.</p>
+<h2>Write a chord symbol</h2>
+<p>Change the first root from C to F. The major seventh stays with the new root. Look at the second chord to see how to raise the flat ninth above the line of text.</p>
 <div data-example="chord-symbols"></div>
-<p>When your app needs to transpose a lead sheet, use a structured <code>harmony</code> entry as in the first example. That gives it separate pitch names for the root and slash bass. Literal text works for instructions such as <code>N.C.</code>, where the accompanist is being asked to play no chord.</p>`,
-      'Change the bass of G7/B to D and add a second inner array in verses with “Sing” and “here” under “day” and “light”. Check for G7/D above the second note and the alignment of the two verses below it.',
+<p>If you plan to transpose the music, use <code>harmony</code> as in the first example. It gives you separate names for the root and bass. Plain text works well for <code>N.C.</code>, which means “no chord.”</p>`,
+      'Change the bass of G7/B to D. Add a second verse with “Sing” on <code>day</code> and “here” on <code>light</code>. Check for G7/D above the second note and both verses below it.',
       ['composition', 'performing-parts'],
       ['repo:docs/text-and-lyrics.md', 'repo:docs/chord-symbols.md']
     ),
@@ -24,20 +24,20 @@ export function featureLessons(lesson) {
       'keyboard',
       'tutorial',
       'Keyboard staves, pedals, and octave lines',
-      'Writing a piano part across two staves.',
-      `<p>In a <a href="#lesson/polyphony/grand-staff">grand staff</a>, a brace joins the treble and bass staves. A note can move from one stave to the other while its voice continues the same rhythm.</p>
-<h2>Write one voice for each hand</h2>
-<p>In the first measure the upper voice begins on C5 while the lower voice begins on C3. Each plays two half notes, so you can read vertically on beats one and three to find both hands’ pitches. Both calls to <code>addStave()</code> use the same system, allowing VexFlow to format those simultaneous attacks together.</p>
+      'Write a piano part for two hands and show when to change the pedal.',
+      `<p>The brace on a <a href="#lesson/polyphony/grand-staff">grand staff</a> joins the treble and bass staves. Look straight down from the first C in the right hand. What’s the left hand playing?</p>
+<h2>One voice for each hand</h2>
+<p>The hands start two octaves apart on C5 and C3. Each plays two half notes. Both calls to <code>addStave()</code> use the same system, so VexFlow lines up the hands on beats one and three.</p>
 <div data-example="grand-staff"></div>
-<h2>Move a note into the other staff’s register</h2>
-<p>In the next example the upper voice descends from G4 to E3. The lower voice sustains C3 through both notes. Writing E3 on the bass staff makes the low pitch easier to read, even though it is still the second half note of the upper voice.</p>
+<h2>Move a note to the bass staff</h2>
+<p>The upper line drops from G4 to E3 while the lower voice holds C3. E3 is easier to read on the bass staff. It still belongs to the upper voice.</p>
 <div data-example="cross-staff-line"></div>
-<p>Find the entry for E3 inside the upper voice. Its <code>stave: 'lower'</code> field identifies the staff on which to print it, and <code>clef: 'bass'</code> gives it the correct vertical position. If you transferred the event into the lower voice’s array instead, that voice would have a whole note plus an extra half note and the upper line would be incomplete.</p>
-<h2>Show how long to use the pedal or play in octaves</h2>
-<p>In the final passage the <em>8va</em> line tells the pianist to play the phrase an octave above its written pitches. The bracket beneath the music indicates when to use the sustain pedal, with a notch at G for a release and immediate retake.</p>
+<p>Find E3 in the upper voice. <code>stave: 'lower'</code> tells VexFlow where to draw it and <code>clef: 'bass'</code> puts it on the right line or space. Moving it into the lower voice would leave the upper voice two beats short and give the lower voice six beats.</p>
+<h2>Change the pedal</h2>
+<p>Play the phrase an octave higher under the <em>8va</em> line. The bracket below shows when to hold the sustain pedal. The notch under G means lift the pedal and press it again.</p>
 <div data-example="pedal-octave"></div>
-<p>The example puts that notch at a single attack by listing G twice in the pedal sequence. Change both occurrences of <code>notes[2]</code> to <code>notes[1]</code> to move the pedal change under E. The octave line still follows its own endpoints over the full phrase.</p>`,
-      'Move the pedal change from the third note to the second and compare its new position with the octave bracket above the staff.',
+<p>G appears twice in the pedal list because the release and the new press happen on the same note.</p>`,
+      'Change both occurrences of <code>notes[2]</code> to <code>notes[1]</code>. Look for the notch under E. Does the octave line still cover the whole phrase?',
       ['polyphony', 'structured-composition'],
       ['repo:docs/easyscore.md']
     ),
@@ -45,18 +45,18 @@ export function featureLessons(lesson) {
       'modern-keys',
       'tutorial',
       'Microtones and custom key signatures',
-      'Writing microtonal accidentals and nonstandard key signatures.',
-      `<p>Some scores use pitches between the semitones of conventional sharp and flat notation, or require a key signature specific to an edition. VexFlow can attach an accidental to an individual head or place an ordered set of signs beside a clef, depending on how the performer should read the passage.</p>
-<h2>Mark an individual pitch</h2>
-<p>Read the four different signs in the first study, each just before its notehead. The example supplies one accidental code per note, so copying the first code, <code>'+'</code>, into the second position gives D the same sign that appears on C.</p>
+      'Add a microtonal accidental or design a key signature for an edition.',
+      `<p>Some music calls for pitches between the usual semitones. You can put a sign beside one note or give the player a set of signs at the beginning of the staff.</p>
+<h2>Mark one note</h2>
+<p>Compare the four accidentals below. Copy the first code, <code>'+'</code>, into the second position. D should now have the same sign as C.</p>
 <div data-example="microtones"></div>
-<p>Compare the shape and vertical position of those two signs. The code you edited describes a written accidental. If your application also plays this music, its playback code needs the intended tuning and the corresponding interpretation of those written pitches.</p>
-<h2>Specify the signs for an edition</h2>
-<p>The next staff has a flat at G4 followed by a sharp at E4. Each entry in <code>signs</code> gives a sign type and a written pitch, and the order of the entries determines how they appear from left to right. Try reversing the entries while keeping the two half notes in their original order.</p>
+<p>These codes tell VexFlow what to print. If your app also plays the score, you’ll need to tell it how to tune each pitch.</p>
+<h2>Build a key signature</h2>
+<p>The first sign is a flat at G4 and the second is a sharp at E4. Reverse the entries in <code>signs</code> and watch the area beside the clef.</p>
 <div data-example="written-signs"></div>
-<p>The sharp should now appear first in the signature, still at the position of E4. The melody gets its pitches from <code>Gb4/h, E#4/h</code>, so you can edit the signature’s arrangement independently of the notes.</p>
-<p>For several pieces that use the same signature, <code>KeySignaturePresets</code> lets you give that particular set of signs a name. The illustrated makam example shows a Sabâ signature and its placement across a change of clef. Use the pitch positions and signs chosen for the edition you are preparing.</p>`,
-      'Move the sharp from E4 to E5, then change the order of the signs. Compare their heights on the staff with the order in which the player encounters them.',
+<p>The sharp comes first and stays at E4. The melody still reads <code>Gb4/h, E#4/h</code> because you specified the pitches separately.</p>
+<p>Use <code>KeySignaturePresets</code> to name a signature you’ll use again. The makam illustration below shows how a Sabâ signature looks across a clef change.</p>`,
+      'Move the sharp in the signature from E4 to E5. Now swap the signs again. Which edit changed the height of the sharp?',
       ['composition-policies', 'engraving-570'],
       ['repo:src/keysignature.ts']
     ),
@@ -64,18 +64,18 @@ export function featureLessons(lesson) {
       'chord-frames',
       'tutorial',
       'Fretboard diagrams, voicings, and right-hand technique',
-      'Guitar chord fingerings and strumming directions.',
-      `<p>A guitarist reading a C-major chord symbol may be able to play it in several positions on the neck. A chord frame shows the player which strings to use and where to place the fretting fingers, while a stroke marking can specify what the strumming hand does at the same beat.</p>
-<h2>Read two fingerings for C major</h2>
-<p>The first diagram shows an open-position C chord in standard tuning. Some strings can ring without being stopped at a fret. In the third-position diagram, a barre lets one finger stop several strings at the same fret. Look for that connection on the grid and compare it with the individual dots in the open position.</p>
+      'Show how to finger a guitar chord and which way to strum.',
+      `<p>A C major symbol gives you several choices on the guitar. A fretboard diagram shows which one to play.</p>
+<h2>Two ways to play C</h2>
+<p>In the open chord, some strings ring without a finger on a fret. In third position, one finger holds down several strings at once. Look for the line joining them. That’s a <strong>barre</strong>.</p>
 <div data-example="guitar-frames"></div>
-<p>The example asks <code>FretDiagram.lookupVoicing()</code> for a root, a tuning, and a named voicing. In the resulting fret array the lowest string comes first, zero means an open string, and <code>'x'</code> marks a muted string. If there is no registered voicing for a requested tuning, you can supply the fret positions used in your own arrangement.</p>
-<p>Set <code>orientation</code> to <code>'horizontal'</code> to put the nut on the left. Follow the barre and the open strings through the change of orientation. For a different instrument, such as a banjo with a short fifth string, use that instrument’s actual tuning and string layout when choosing positions.</p>
-<h2>Specify a strum</h2>
-<p>A flamenco <em>rasgueado</em> uses the fingers to articulate a strum. The next study identifies the fingers with letters and uses <em>golpe</em> for a tap on the guitar body. Read the legend above the staff to establish which direction each arrow represents.</p>
+<p><code>FretDiagram.lookupVoicing()</code> takes the root, tuning, and name of the voicing. Read the fret array from the lowest string up. A zero means open and <code>'x'</code> means muted.</p>
+<p>You can supply your own frets if the tuning has no matching voicing. Check the string layout too, especially on instruments like a banjo with a short fifth string.</p>
+<h2>Show the strum</h2>
+<p>In a flamenco <em>rasgueado</em>, the fingers strum in sequence. The letters identify the fingers and <em>golpe</em> means a tap on the guitar body. Check the legend before you follow the arrows.</p>
 <div data-example="rasgueado-golpe"></div>
-<p>Find one attack in both standard notation and tab, then change <code>arrows</code> from <code>'strings'</code> to <code>'hand'</code>. Comparing the arrows with the legend shows how two conventions can describe the same finger order and direction of travel across the strings.</p>`,
-      'Turn both frames horizontally. Find the open G and high E in the first frame. In the third-position frame, trace the third-fret barre from string 5 to string 1.',
+<p>Find the same strum in the staff and the tab. Change <code>arrows</code> from <code>'strings'</code> to <code>'hand'</code> and read the legend again. Both conventions describe the same movement.</p>`,
+      "Set <code>orientation</code> to <code>'horizontal'</code> to put the nut on the left. Find the open G and high E in the first diagram. Trace the third-fret barre from string 5 to string 1 in the second.",
       ['easy-tablature', 'tab'],
       ['repo:src/fretdiagram.ts', 'repo:docs/vf6/m8-guitar.md']
     ),
@@ -83,17 +83,16 @@ export function featureLessons(lesson) {
       'drum-parts',
       'tutorial',
       'Drum kit, single-line percussion, and sticking',
-      'Instrument maps and sticking patterns for percussion.',
-      `<p>A drum part combines rhythmic notation with instructions about which instrument to strike and, where it matters, which hand to use. On a kit staff, a head’s shape and vertical position can identify a drum or cymbal. A part for one snare drum can use a single line and put the right- and left-hand assignments directly beneath it.</p>
-<h2>Identify the instrument at each attack</h2>
-<p>The first editor specifies a cross head and an ordinary head by their keys. On beat three they share a stem. Under the score, set <strong>Family</strong> to <strong>percussion</strong> to see them together.</p>
+      'Tell the drummer what to hit and which hand to use.',
+      `<p>On a drum kit staff, the position and shape of a notehead tell you which drum or cymbal to play. For a single snare drum, one line is often enough.</p>
+<h2>Read two sounds on one beat</h2>
+<p>Set <strong>Family</strong> to <strong>percussion</strong>. On beat three, look for a cross and an ordinary notehead sharing a stem. Play both sounds together.</p>
 <div data-example="easyscore-families"></div>
-<p>The snare example below uses <code>PercussionMap</code> to associate a named instrument with a staff position and stem direction. Each call to <code>kit.note()</code> asks for the instrument by name.</p>
 <h2>Write a paradiddle</h2>
-<p>The snare study contains eight eighth notes in two groups of four. Under the first beam, the letters R L R R specify a paradiddle beginning with the right hand. The second group reverses the pattern to L R L L, so the drummer finishes each group with two strokes from the same hand.</p>
+<p>Try tapping R L R R, then L R L L. Each group ends with two strokes from the same hand. Follow the letters below the snare line as you tap.</p>
 <div data-example="snare-sticking"></div>
-<p>The program uses <code>hands</code> to create a note for each stroke, then pairs each hand assignment with its note in <code>addStickingLine()</code>. This association lets the sheet align the letters after it has measured the notes. If you change the fourth R to L, the new hand assignment should appear under the fourth head while its rhythm and staff position stay the same.</p>`,
-      'Give the player alternating R and L hand assignments and follow them along the beam groups. Where does each hand fall in the original rhythm?',
+<p><code>PercussionMap</code> gives the snare a position and stem direction. Each call to <code>kit.note()</code> creates a stroke by name. The <code>hands</code> array supplies the letters, and <code>addStickingLine()</code> pairs each one with its note so they line up after formatting.</p>`,
+      'Change the fourth letter to L. The rhythm stays the same. Now alternate R and L for all eight notes. Which hand begins each group?',
       ['beaming', 'measures'],
       ['repo:docs/sheets-and-themes.md']
     ),
@@ -101,21 +100,21 @@ export function featureLessons(lesson) {
       'wind-parts',
       'tutorial',
       'Flute keys, accordion registers, and pipe embellishments',
-      'Flute trill fingerings, accordion reed ranks, and Highland pipe graces.',
-      `<p>Flute, accordion, and bagpipe writing sometimes calls for more information than a pitch and duration can convey. A flute diagram can show which key moves during a trill, an accordion register sign selects the sounding reeds, and a bagpipe embellishment gives the grace notes that lead into an attack. Each instruction belongs at the note where the player uses it.</p>
-<h2>Indicate a flute trill key</h2>
-<p>Both D half notes in the first example have the same starting fingering. Read the diagram as two groups of three keys, one for each hand, with filled circles showing the closed keys. The second diagram adds the movement required during the trill.</p>
+      'Mark a moving flute key, select a set of reeds, or add a pipe embellishment.',
+      `<p>Two players can read the same pitch and still need quite different instructions. Here’s how to put those instructions on the note where they matter.</p>
+<h2>Which key moves during the trill?</h2>
+<p>Both Ds start with the same fingering. Each hand has a group of three keys. The filled circles are closed keys. Look at the right hand in the second diagram.</p>
 <div data-example="flute-keys"></div>
-<p>In <code>setTrillKey()</code>, R1 starts open and alternates with closed. Change R1 to R2, which is also open in the base fingering, and compare the right-hand group in the two diagrams. Only the second diagram should identify a moving key.</p>
-<h2>Select an accordion register</h2>
-<p>An accordion register determines which reed ranks sound as the player holds a note or chord. The first chord below uses one middle rank, while the second adds low and high ranks. Their pitches are identical, so compare the dots in the two register signs to read the change in sound.</p>
+<p>In <code>setTrillKey()</code>, R1 starts open and alternates between open and closed. Try R2, another open key. Only the second diagram should change.</p>
+<h2>Which reeds sound?</h2>
+<p>An accordion register selects the sets of reeds that sound together. The first chord uses one middle rank. The second adds low and high ranks. Compare the dots above the two identical chords.</p>
 <div data-example="accordion-ranks"></div>
-<p>Removing <code>high: true</code> from the second register changes the sign above the chord while leaving the three written heads in place.</p>
-<h2>Add a Highland pipe embellishment</h2>
-<p>A grip and a taorluath are named patterns of finger movements that lead into a principal note. In the last example VexFlow supplies the appropriate small notes for each name and attaches the group to the following half note.</p>
+<p>Remove <code>high: true</code> from the second register and find the missing dot.</p>
+<h2>How does the piper approach the note?</h2>
+<p>A <em>grip</em> and a <em>taorluath</em> are patterns of finger movements. Give VexFlow the pattern’s name and it supplies the small notes leading into the main note.</p>
 <div data-example="piping-graces"></div>
-<p>Count the two large heads to read the duration of the bar, then compare the small sequences to see how the piper approaches each pitch. Attaching each pattern as a group keeps its place in the phrase when the music is respaced.</p>`,
-      'Move the flute trill to another open key and check the diagram against your new fingering. In the accordion example, remove <code>low: true</code> from the second register and identify the change in its register symbol.',
+<p>Count the two half notes for the rhythm. The grace notes stay with their half note when the spacing changes.</p>`,
+      'Restore the accordion example and remove <code>low: true</code>. Which dot disappears this time?',
       ['easy-families', 'instrument-signs'],
       ['repo:src/flutefingering.ts', 'repo:src/accordionregister.ts', 'repo:src/gracenotegroup.ts']
     ),
@@ -123,17 +122,17 @@ export function featureLessons(lesson) {
       'early-music',
       'tutorial',
       'Four-shape notation and figured bass',
-      'Reading scale degrees and intervals from a score.',
-      `<p>Four-shape singing and figured bass give the performer two different kinds of pitch information. In a four-shape edition the outline of the notehead identifies a syllable from the scale. In a continuo part the figures underneath a bass note indicate intervals the accompanist can play above it.</p>
-<h2>Apply four shapes to a scale</h2>
-<p>The first example runs from C5 up to C6. The major scale follows the syllables fa, sol, la, fa, sol, la, mi, fa, each syllable having its own head shape. Compare C with F, the fourth note of the scale. They occupy different staff positions but both use the fa shape.</p>
+      'Read the shape of a sung note and the intervals above a bass line.',
+      `<p>In four-shape singing, you can tell which syllable to sing from the notehead. Try singing the scale below on <em>fa, sol, la, fa, sol, la, mi, fa</em>.</p>
+<h2>Follow the shapes up the scale</h2>
+<p>Compare the first C with F, four notes into the scale. Both are <em>fa</em>, so they have the same shape.</p>
 <div data-example="four-shapes"></div>
-<p>The pitches come from <code>score.notes()</code>, while <code>applyFourShape('C', notes)</code> identifies C as the tonic, or first degree of the scale. To move the passage to G major, write G, A, B, C, D, E, F-sharp, G and change the tonic to G. The shapes should repeat in their original order because the new melody goes through the same scale degrees.</p>
-<h2>Count intervals from the bass</h2>
-<p>The figures themselves appear under the staff, but their numbers are counted upward from the sounding bass. Count C as one and you reach E at the third and A at the sixth. The stack of 6 over 3 at the first C gives the accompanist those intervals without specifying a complete realization for the upper voices.</p>
+<p><code>score.notes()</code> supplies the pitches. <code>applyFourShape('C', notes)</code> tells VexFlow that C is the tonic, the first note of the scale. Move the whole scale to another key and the shapes should follow the same pattern.</p>
+<h2>Count up from the bass</h2>
+<p>In figured bass, the numbers below the staff tell the accompanist which intervals to play above the bass. Count C as one. E is the third and A is the sixth. Look for 6 over 3 under the first C.</p>
 <div data-example="figured-line"></div>
-<p>The line following the 6 carries the upper figure through the next attack, and a new stack of 5 over 3 begins at the third. In the code the upper 6 has both a starting note and an <code>extendTo</code> note. Moving that endpoint changes the length of its continuation independently of the lower row.</p>`,
-      'Transpose the four-shape example to G major, setting the tonic to G and including F-sharp in the written scale. Which shape now represents G?',
+<p>The line after the 6 carries it through the next note. A new stack of 5 over 3 starts on the third note. Change <code>extendTo</code> on the 6 to adjust just the upper line.</p>`,
+      'Write the scale from G to G, including F-sharp, and set the tonic to G. Which shape appears on both Gs?',
       ['historical-editions', 'modern-keys'],
       ['repo:docs/white-mensural.md', 'repo:docs/german-lute.md', 'repo:docs/kievan-notation.md']
     ),
@@ -141,18 +140,18 @@ export function featureLessons(lesson) {
       'historical-editions',
       'tutorial',
       'Chant, lute tablature, and historical editions',
-      'Writing chant syllables and lute courses.',
-      `<p>Chant and lute tablature each organize music around a unit familiar to the performer. A chant singer reads one syllable together with its group of pitches, while a lutenist reads the course and fret that produce each sound. VexFlow provides notation for both, including the four-line chant staff and the letters used in French lute tablature.</p>
-<h2>Group the chant by syllable</h2>
-<p>On the chant staff below, the movable C clef shows which line represents middle C. Follow “Do” beneath its single square, then “mi” beneath the rising pair and “ne” beneath the falling pair. A group sung to one syllable is called a <strong>neume</strong>, and the layout keeps that group together with its text.</p>
+      'Group chant notes by syllable and write courses and frets for the lute.',
+      `<p>Sing “Do-mi-ne” as you follow the squares on the four-line staff. The movable C clef tells you which line is middle C.</p>
+<h2>One syllable at a time</h2>
+<p>“Do” has one pitch, “mi” rises through two, and “ne” falls through two. A group of notes sung on one syllable is a <em>neume</em>.</p>
 <div data-example="chant-syllables"></div>
-<p>Reverse the two pitches in the array for “mi” and follow the resulting shape. The singer now descends on that syllable. The example spaces these notes by syllable, without a time signature or measured bars to adjust.</p>
-<h2>Identify a lute course and fret</h2>
-<p>A course is a string or group of strings played together. In French lute tablature the line identifies the course and the letter identifies the fret. The first three attacks in the next study remain on course 2, progressing from open through frets 1 and 2. The final sign represents an open bass course below the six ruled lines.</p>
+<p>Reverse the pitches for “mi”. The pair now descends, and the word stays under the same groups. The syllables guide the spacing here, so there’s no meter to adjust.</p>
+<h2>Read French lute tablature</h2>
+<p>A <strong>course</strong> is a string or group of strings played together. The line gives you the course and the letter gives you the fret. Follow course 2 from the open string to frets 1 and 2.</p>
 <div data-example="lute-courses"></div>
-<p>Changing the last entry from course 7 to course 8 at fret 0 changes the mark below the staff. German lute tablature uses another convention in which one sign represents the course and fret together on a staffless row. The illustrated editions below let you compare the two systems.</p>
-<p>For the maxima, longa, and breve, or a melody under a tse-fa-ut clef, continue to <a href="#lesson/early-notation">White mensural and Kievan notation</a>.</p>`,
-      'Reverse the two pitches on “mi” to make the neume descend. In the lute example, move the last open bass from course seven to course eight and compare the signs for those courses.',
+<p>The last sign below the six lines represents an open bass course. Compare the German lute illustration below, where a single sign gives both course and fret without a staff.</p>
+<p>For the maxima, longa, breve, and tse-fa-ut clef, see <a href="#lesson/early-notation">White mensural and Kievan notation</a>.</p>`,
+      'Move the final bass note from course 7 to course 8 and leave the fret at 0. What changes below the staff?',
       ['early-music', 'early-notation'],
       [
         'repo:src/chantphrase.ts',
@@ -165,18 +164,18 @@ export function featureLessons(lesson) {
       'page-layout',
       'tutorial',
       'Lay out systems and printed pages',
-      'Page dimensions, system breaks, and page turns.',
-      `<p>When a score appears on a phone, you can give each row fewer measures so that the notes remain easy to read. A printed part has a fixed page size, and a musician needs enough time to turn the page. Both editions can use the same notes, but they call for different decisions about where the music continues.</p>
-<h2>Fit measures to the screen</h2>
-<p>A row of music is called a <em>system</em>. In the first editor the vertical bars in the note string divide the phrase into four measures. Reduce the row width and watch where the second system begins. The sheet keeps each measure together, so you can follow the phrase across the break by finding the same barline.</p>
+      'Fit measures to a screen and choose page turns for a printed part.',
+      `<p>On a phone, you can give each line fewer measures. On paper, you also need to give the player time to turn the page.</p>
+<h2>Fit the music to the screen</h2>
+<p>A row of music is called a <strong>system</strong>. Find the four measures separated by vertical bars in the note string. Reduce the row width. Which measure now starts the second system?</p>
 <div data-example="sheet"></div>
-<p>A narrower system can make the score taller. This is why the example formats the sheet before it measures the height and resizes the drawing surface. By the time it draws, it knows how much room all the systems need.</p>
-<h2>Plan a page turn</h2>
-<p>The printed example sets a two-flute duet on Letter paper. The margins determine how much of the page is available for music, while the title, subtitle, and footer identify the edition. A system break tells the reader to continue on a new row. A page break also tells them when to turn the page.</p>
+<p>A narrower score can be taller. Format the sheet first, then measure its height and resize the drawing surface to fit all the systems.</p>
+<h2>Choose a page turn</h2>
+<p>This flute duet uses Letter paper. The margins leave room around the music, and the title, subtitle, and footer identify the piece. A system break starts a new row. A page break starts a new page.</p>
 <div data-example="paper-edition"></div>
-<p>A number in <code>pageBreaks</code> identifies the first measure of the <em>new</em> page. With <code>pageBreaks: [2]</code>, the first page holds just the opening measure. Set <code>pageNumber</code> to 2 and you can check the turn by reading Flute 1’s first two notes on that page, D and G.</p>
-<p>To place the turn later, try <code>[4]</code> and look at page two again. Both flutes now have just their final whole-note C to play. The editor scales a copy of the page for the preview so the printed edition keeps its physical dimensions. For examples with longer pieces, the <a href="https://vexflow.com/pdfs/">PDF gallery</a> includes complete scores and their source.</p>`,
-      'Set <code>pageBreaks</code> to <code>[3]</code>. Read <code>pageNumber = 1</code>, then change it to 2 to check the other side of the turn. Flute 1 should end the first page with D and G and begin the next with E and D.',
+<p><code>pageBreaks: [2]</code> starts page two at measure two. Set <code>pageNumber</code> to <code>2</code> and look for D and G in Flute 1.</p>
+<p>Now try <code>[4]</code>. Both flutes should have just a whole-note C left to play. The preview scales a copy of the page, so the paper size stays the same. For longer pieces, browse the <a href="https://vexflow.com/pdfs/">PDF gallery</a>.</p>`,
+      'Set <code>pageBreaks</code> to <code>[3]</code>. Switch <code>pageNumber</code> from 1 to 2. Flute 1 should end the first page on D and G and start the next on E and D.',
       ['performing-parts', 'measures'],
       ['repo:docs/vf6/m5.md', 'repo:src/publication.ts']
     ),
@@ -184,17 +183,17 @@ export function featureLessons(lesson) {
       'performing-parts',
       'tutorial',
       'Extract parts and condense a conductor score',
-      'Individual flute parts and a condensed conductor score.',
-      `<p>A flutist needs to see which notes to play, while a conductor also needs to see when the two flutes enter together and when their lines divide. You can prepare both views from the same duet by selecting the players and layout for each edition.</p>
-<h2>Extract a flute part</h2>
-<p>Each flute has an ID, a display name, and four measures of music. The part below selects Flute 2 with <code>staves: ['two']</code>. Look at the two half notes in the opening measure. The second flutist plays C on both beats one and three.</p>
+      'Make two flute parts and a conductor’s score from the same duet.',
+      `<p>A flutist wants to see just their line. A conductor wants to see where the two flutes play together and where they divide. You can give them both views of the same four measures.</p>
+<h2>Print one part</h2>
+<p>Each flute has an ID, a name, and four measures. With <code>staves: ['two']</code>, you get Flute 2. Look for C on beats one and three.</p>
 <div data-example="flute-parts"></div>
-<p>Change the selection to <code>['one']</code>. Flute 1 starts on the same C, but moves up to E on beat three. The title still says “Flute 2” because the example supplies it separately. Give the part its new title and consider where this player might have enough time for a page turn.</p>
-<h2>Read both players on one staff</h2>
-<p>The conductor edition lists both player IDs in <code>condense.players</code>. Follow the first measure again. The flutes enter in unison, so one pitch can represent both players. On beat three you can read Flute 1’s E above the C that Flute 2 repeats.</p>
+<p>Switch to <code>['one']</code>. Flute 1 moves up to E on beat three. The title still says “Flute 2” because we supplied it separately. Update the title to match the part.</p>
+<h2>Put both flutes on one staff</h2>
+<p>List both IDs in <code>condense.players</code>. The players start in unison, so you see just one C. On beat three, look for E above the repeated C.</p>
 <div data-example="condensed-duet"></div>
-<p>By the last measure both flutes have returned to C, which they hold for the whole bar. Condensing changes what the conductor sees while preserving both lines for the individual parts. Other editorial choices can also belong to a particular view. A cue can quote another player’s entrance during a rest, for example, and an <em>ossia</em> can give one player an alternative version of a passage.</p>`,
-      'Select Flute 2 again with <code>staves: ["two"]</code>. Change its opening C5 to B4 in both editors. Find B alone on beat one in the part and below Flute 1’s C in the conductor score.',
+<p>By the last measure the flutes are back in unison. Both original lines are still available for the parts. You can also give one player a cue from another part or an alternative passage called an <em>ossia</em>.</p>`,
+      'Select Flute 2 again. In both editors, change its first C5 to B4. Find B alone in the part and just below Flute 1’s C in the conductor’s score.',
       ['page-layout', 'structured-composition'],
       ['repo:docs/vf6/m5.md', 'repo:src/publicationview.ts']
     ),
@@ -202,14 +201,15 @@ export function featureLessons(lesson) {
       'score-reading',
       'tutorial',
       'Read notes in time order',
-      'Identify musical events by name and count the time before each attack.',
-      `<p>A music reader needs to know when each note occurs and how to find it again after the score changes size. A note’s position on the screen can change whenever a measure wraps, so an application needs a way to identify the musical event independently of where it was drawn.</p>
-<h2>Follow a note through the score</h2>
-<p>The two half notes in this example have the IDs <code>start</code> and <code>end</code>. <code>ScoreNavigation</code> takes the formatted composition and the authored <code>staves</code> array. The latter supplies staff IDs and optional names. Read the output alongside the music. Each entry includes a description and an <em>onset</em>, the amount of time that has elapsed before the note begins.</p>
+      'Follow a note by name and find out when it starts.',
+      `<p>Suppose a reader selects a note and then makes the window narrower. The note might move to another row. How can your app find it again?</p>
+<h2>Give each note an ID</h2>
+<p>We’ve named the two half notes <code>start</code> and <code>end</code>. Pass the formatted composition and the original <code>staves</code> array to <code>ScoreNavigation</code>. The array supplies the staff IDs and any names you gave them.</p>
 <div data-output data-example="score-reader"></div>
-<p>Onsets here are fractions of a whole note. C begins at zero, and G begins at <code>1/2</code> because C lasts for half a whole note. If you shorten C to a quarter note and lengthen G to a dotted half, G begins at <code>1/4</code> and keeps the ID <code>end</code>. After the music wraps, an application can use that ID to restore a selection and the new hit regions to find the note on an SVG or Canvas surface.</p>
-<p>To redraw the score with new colors, follow the <a href="#lesson/styles-lesson/redraw">retained-score example</a>. For a copy that readers can open outside your app, see <a href="#lesson/fonts-export">Fonts, SVG export, and Node</a>.</p>`,
-      'Keep the IDs start and end, but give C a quarter note and G a dotted half. Use the onset in the output to check how much of the measure has elapsed when G begins.',
+<p>Read each description alongside its <strong>onset</strong>, the time since the start of the music. We measure time in whole notes. C starts at zero and G starts at 1/2, one half note later.</p>
+<p>After the score wraps, use the ID to restore the selection. Use the new hit regions to locate the note on SVG or Canvas.</p>
+<p>You can also <a href="#lesson/styles-lesson/redraw">redraw the score in new colors</a> or <a href="#lesson/fonts-export">save a portable SVG</a>.</p>`,
+      'Keep the IDs, shorten C to a quarter note, and give G a dotted half. Look for <code>end</code> in the output. Its onset should now be 1/4.',
       ['measures', 'fonts-export'],
       ['repo:src/scorenavigation.ts', 'repo:docs/portable-svg.md', 'repo:docs/sheets-and-themes.md']
     ),
@@ -217,14 +217,14 @@ export function featureLessons(lesson) {
       'native-handoff',
       'tutorial',
       'From EasyScore to the native API',
-      'Position a staff on a drawing surface and follow its notes into the native formatter.',
-      `<p>EasyScore has handled several drawing decisions throughout the tutorial, including how much space to give each note in a bar. When you need to control those decisions yourself, you can work directly with the renderer, stave, voice, and formatter. An empty staff is a good place to see what each step contributes.</p>
-<h2>Draw the staff on a surface</h2>
-<p>A <code>Renderer</code> connects a page element to a drawing backend. The example resizes the surface and gets a drawing context, then gives the stave its own position and width. The stave can draw its five lines, clef, and time signature as soon as it has that context.</p>
+      'Take control of where VexFlow puts the staff on the page.',
+      `<p>So far, EasyScore has handled the drawing for us. Let’s try placing a staff ourselves, starting with an empty one.</p>
+<h2>Position the staff</h2>
+<p>A <code>Renderer</code> connects the page element to a drawing surface. We set the size of that surface and get its drawing context. Then we give the staff its own position and width.</p>
 <div data-example="native-stave"></div>
-<p>Change the stave’s vertical coordinate and run the example. The lines, clef, and time signature move together within the image. To change the size of the surrounding image, you would resize the renderer instead.</p>
-<p>EasyScore also returns native notes. To build the whole measure by hand, follow C, D, a rest, and a three-head chord through the voice, formatter and draw calls in <a href="#lesson/native-lifecycle/native-notes">Notes, voice, formatter, draw</a>.</p>`,
-      'Halve the width passed to <code>new VF.Stave()</code>. Check where the right barline moves and where the clef stays. Continue to the native guide to put notes on that staff.',
+<p>Change the second number in <code>new VF.Stave()</code>. The staff lines, clef, and time signature move together. The image itself stays put. To change its dimensions, resize the renderer.</p>
+<p>EasyScore gives you native notes too. To see how to build the whole bar by hand, <a href="#lesson/native-lifecycle/native-notes">follow C, D, a rest, and a chord</a> through the voice, formatter, and drawing code.</p>`,
+      'Halve the width you pass to <code>new VF.Stave()</code>. Which barline moves? Check where the clef stays before you add notes in the next lesson.',
       ['native-lifecycle', 'native-notes-lesson', 'formatting'],
       ['repo:docs/easyscore.md', 'repo:src/formatter.ts']
     ),

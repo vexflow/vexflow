@@ -13,7 +13,7 @@ export const layout = [
     'easyscore-first-score',
     'Tie the lowest head in two chords',
     group,
-    'Create notes, an annotation, a tie, a voice, and a system through EasyScore.',
+    'Play both chords gently and hold the low C while the other notes change.',
     'EasyScore Annotation StaveTie Voice System',
     `// Follow the lowest C from chord to chord. Head index zero on both ends ties only that pitch.
 (${createEasyScoreExample.toString()})(VF, { elementId: 'score', width, height }, ink);`,
@@ -24,18 +24,18 @@ export const layout = [
     'easyscore-references',
     'Find a note and adopt a native marking',
     group,
-    'Resolve named notes, adopt native extensions, and click parsed notes to select their source.',
+    'Click either C to find it in the code. Compare it with the E built directly with the native API.',
     'EasyScore getElement getNote getSource adopt Annotation StaveTie Curve',
     `// Click either C4 note to select its notation in this editor.
 (${createEasyScoreReferencesExample.toString()})(VF, { elementId: 'score', width, height }, ink);`,
     [],
-    'Select either named C to locate its spelling in the editor. The separately constructed native note has no source string.'
+    'Both Cs come from a note string. The native E has no matching text to highlight.'
   ),
   e(
     'easyscore-families',
     'Attach markings to a melody',
     group,
-    'Typed notes, percussion heads, native modifiers, and grace groups through one score.',
+    'Try a grace note, a percussion part, or a different set of markings on the melody.',
     'EasyScore StaveNote Accidental Articulation Ornament Tremolo Vibrato Parenthesis Dot ChordSymbol GraceNoteGroup NoteSubGroup Stroke TextNote',
     `(${renderEasyScoreFamilies.toString()})(VF, { elementId: 'score', width, height }, params.family, ink);`,
     [select('family', 'Family', 'modifiers', ['modifiers', 'accidentals', 'text', 'grace', 'percussion', 'sequence'])],
@@ -45,7 +45,7 @@ export const layout = [
     'easyscore-rhythm',
     'Group beats and span notes',
     group,
-    'Odd-meter voices, nested tuplets, owned spans, partial endpoints, and timed dynamics.',
+    'Group notes in an uneven meter, nest one tuplet inside another, or add a crescendo.',
     'EasyScore Beam Tuplet StaveTie Curve StaveHairpin StaveLine TextBracket VibratoBracket PedalMarking TextDynamics Crescendo',
     `(${renderEasyScoreRhythm.toString()})(VF, { elementId: 'score', width, height }, params.family, ink);`,
     [
@@ -62,13 +62,13 @@ export const layout = [
         'dynamics',
       ]),
     ],
-    'Choose tuplets to see why their adjusted durations must reach the voice before it counts the bar.'
+    'Choose tuplets and look for the timing adjustment before the notes enter the voice.'
   ),
   e(
     'easyscore-structure',
     'Mark frets, repeats, and staff changes',
     group,
-    'Tablature, bends, grace groups, inline changes, rests, repeats, and staff markings.',
+    'Choose a family to try a guitar bend, a repeat, or a change of clef.',
     'EasyScore TabNote GraceTabNote TabSlide TabTie Bend Stave Clef KeySignature TimeSignature MultiMeasureRest RepeatNote GlyphNote',
     `(${renderEasyScoreStructure.toString()})(VF, { elementId: 'score', width, height }, params.family, ink);`,
     [
@@ -89,7 +89,7 @@ export const layout = [
     'easyscore-composition',
     'Wrap a keyboard passage with a pickup',
     group,
-    'A grand staff with pickup, opposing voices, triplets, changing meter, key-aware accidentals, and inline state.',
+    'Follow both hands from the pickup into 2/4. Count the triplets against the held chord.',
     'EasyScore compose Sheet System Voice Fraction Accidental',
     `(${renderEasyScoreComposition.toString()})(VF, { elementId: 'score', width: params.sheetWidth, height }, params.spacing, ink);`,
     [
@@ -102,7 +102,7 @@ export const layout = [
     'proportional-spacing',
     'Proportional spacing',
     group,
-    'Compare engraving spacing with an exact musical-time grid. Equal durations occupy equal widths.',
+    'Compare the printed rhythm above with the same notes on a steady grid below.',
     'Formatter Voice TickContext System Tuplet',
     `${setup}
 const ctx = factory.getContext();
@@ -150,7 +150,7 @@ ctx.restore();`,
     'voices',
     'Multiple voices',
     group,
-    'Independent voices share a staff and align at common musical times.',
+    'Follow the upward stems, then the downward stems. Which notes start together?',
     'Voice Formatter ModifierContext TickContext',
     `${setup}
 // Opposite stems make it possible to read the two independent rhythms on one stave.
@@ -197,7 +197,7 @@ factory.draw();`,
     'ghosts',
     'Ghost notes',
     group,
-    'An invisible tickable reserves rhythmic space without drawing a note.',
+    'Count four beats. A hidden note leaves beat two blank.',
     'GhostNote',
     staff(
       "[...score.notes('C5/q'), factory.GhostNote({ duration: 'q' }), ...score.notes('E5/q, G5')]",
@@ -222,7 +222,7 @@ factory.draw();`,
     'glyph-notes',
     'Glyph notes',
     group,
-    'Use a music glyph as a rhythmically positioned note.',
+    'Put a music symbol on a beat of its own.',
     'GlyphNote',
     staff(
       "[factory.GlyphNote(VF.Glyphs.segno, { duration: 'h' }), factory.GlyphNote(VF.Glyphs.coda, { duration: 'h' })]",
@@ -233,7 +233,7 @@ factory.draw();`,
     'subgroups',
     'Note subgroups',
     group,
-    'Attach a small inline group, such as a clef change, to a note.',
+    'Place a small group of symbols, such as a clef change, just before a note.',
     'NoteSubGroup ClefNote',
     staff(
       "score.notes('C5/q, E5, G5, C6')",
@@ -244,7 +244,7 @@ factory.draw();`,
     'crescendo-note',
     'Rhythmic crescendo',
     group,
-    'A crescendo can occupy musical time inside a voice.',
+    'Give a crescendo its own duration in a voice.',
     'Crescendo',
     `${setup}
 // This wedge has its own whole-note duration in the voice.

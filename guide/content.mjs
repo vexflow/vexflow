@@ -34,19 +34,30 @@ export const lessons = [
   lesson(
     'welcome',
     'tutorial',
-    'Make your first score',
-    'Your first measure of music in the browser.',
-    `<p>The first measure begins on C and climbs through D and E to G. Each quarter note takes one beat in 4/4. EasyScore writes that melody as <code>C5/q, D5, E5, G5</code>. The guide has loaded VexFlow and its fonts so you can edit the notes here.</p>
-<h2>Change a pitch</h2>
-<p>The five horizontal lines form a <strong>staff</strong>, called a <strong>stave</strong> in the API. Follow the heads from left to right. In <code>score.notes()</code>, change the last <code>G5</code> to <code>C6</code>. The last head moves up to the next C.</p>
+    'Your first score',
+    'Learn how to write notes and rhythms with EasyScore.',
+    `<p>Let’s start with a simple melody. Four notes, each one beat long, in a single measure of 4/4.</p>
+<p>Here’s how you write it in EasyScore.</p>
+<p><code>C5/q, D5, E5, G5</code></p>
+<p>That’s the entire melody. Everything else in the example tells VexFlow how and where to draw it.</p>
+<p>Each letter names a note, and the number tells you which octave it’s in. The <code>/q</code> stands for a quarter note. EasyScore remembers the duration, so you only need to specify it once.</p>
+<h2>Change a note</h2>
+<p>Try changing <code>G5</code> to <code>C6</code> in the example below. Watch what happens to the last note on the staff.</p>
 <div data-example="first-notes"></div>
-<p>The letter names the pitch and the number gives its octave. If you turned off <strong>Run as you type</strong>, choose <strong>Run</strong> to redraw the measure.</p>
-<p>The <code>/q</code> gives the first note a quarter-note duration. EasyScore carries that duration forward to the other three notes in the string, so you can count one note on each beat of this 4/4 measure.</p>
-<h2>Draw a whole measure with one note</h2>
-<p>The next example uses the same drawing code with a different melody. Here <code>C4/w</code> means middle C held for a whole note, which takes all four beats of the measure. Look for the open notehead on a short line below the treble staff.</p>
+<h2>Change the rhythm</h2>
+<p>What if we wanted a single note that lasted the entire measure?</p>
+<p>In EasyScore, <code>C4/w</code> gives us middle C as a whole note. In 4/4, that’s four beats.</p>
 <div data-example="held-note"></div>
-<p>To see how the music reaches the page, follow the notes into <code>score.voice()</code>, which collects them in playing order and keeps track of their durations. The voice goes on a stave in a <strong>system</strong>, a row of music that can contain one or more staves. Once the system has its music and clef, <code>score.draw()</code> lays it out and draws it in the browser.</p>`,
-    'Make the four quarter notes descend from G5 to C5. How much of the note string do you need to change to reverse the melody while keeping its rhythm?',
+<h2>How it works</h2>
+<p>Both examples use the same drawing code. Only the notes have changed.</p>
+<ul>
+  <li><code>score.notes()</code> creates the notes.</li>
+  <li><code>score.voice()</code> groups them into a musical line and keeps track of their durations.</li>
+  <li><code>score.system()</code> creates a row of music, where we add a staff and a clef.</li>
+  <li><code>score.draw()</code> lays out and draws the music.</li>
+</ul>
+<p>We’ll explore each of these in more detail as we go.</p>`,
+    'Reverse the melody in the first example so it starts on G and ends on C. Can you keep the rhythm the same?',
     ['choose-api', 'setup'],
     ['https://vexflow.github.io/vexflow-examples/guides/tutorial/']
   ),
@@ -54,10 +65,10 @@ export const lessons = [
     'setup',
     'quickstart',
     'Use VexFlow in your app',
-    'Installing VexFlow for a standalone web page or a TypeScript application.',
-    `<p>To draw music in a browser, your page needs the VexFlow library, a place to put the score, and fonts for the musical symbols. The guide editors supply all three. Here you’ll set them up in a page of your own and check the result by drawing middle C. If your application already bundles TypeScript, you can use the same npm package and start with the module example below.</p>
-<h2>Install the browser bundle</h2>
-<p>With Node.js and npm installed, open a terminal in an empty project folder and initialize the project and install the package with the commands below. npm puts VexFlow in <code>node_modules</code> and records the exact release in your project, so you can use the same version the next time you install it.</p>
+    'Draw a measure on a web page or in a TypeScript project.',
+    `<p>The guide loads VexFlow and its fonts for you. Let’s set them up on your own page and draw middle C. If you already use a TypeScript bundler, you can go straight to the module example below.</p>
+<h2>Install VexFlow</h2>
+<p>You’ll need Node.js and npm. Open a terminal in an empty project folder and run these commands. They create a project and save the exact version of VexFlow you installed.</p>
 ${sample(
   'bash',
   `# Create a package.json for this new project.
@@ -66,8 +77,8 @@ npm init -y
 # Install VexFlow and save the resolved version.
 npm install --save-exact vexflow`
 )}
-<h2>Create a page for the score</h2>
-<p>Save the complete example below as <code>index.html</code> in the folder that contains <code>node_modules</code>. The first script loads the browser bundle, which makes <code>VexFlow</code> available by name and registers its fonts. The second script waits for those fonts before drawing, because their measurements affect the positions of the notes.</p>
+<h2>Create the page</h2>
+<p>Save this as <code>index.html</code> next to the <code>node_modules</code> folder. The first script loads VexFlow and registers the fonts. The second waits for the fonts because their measurements affect the spacing of the music.</p>
 ${sample(
   'markup',
   `<!doctype html>
@@ -91,20 +102,21 @@ ${sample(
 </body>
 </html>`
 )}
-<p>Follow the name <code>score</code> from the empty HTML element to <code>elementId</code> in the renderer. That connection tells VexFlow where to insert the SVG. The phrase <code>C4/w</code> supplies middle C as a whole note, and the voice and stave give it a place in a measure of 4/4.</p>
-<h2>Open the page and check the drawing</h2>
-<p>Serve the project folder with a local web server. If you have Python 3, you can run the command below in that folder and leave the terminal open while you work. Open <code>http://localhost:8000/</code> in a browser to see the page.</p>
+<p>Look for <code>score</code> in the empty HTML element and again in <code>elementId</code>. That’s how VexFlow knows where to put the SVG. The music itself is just <code>C4/w</code>.</p>
+<h2>Check the result</h2>
+<p>Serve the project folder with a local web server. If you have Python 3, run this command in the same folder and leave it running.</p>
 ${sample(
   'bash',
   `# Serve the folder containing index.html, then open http://localhost:8000.
 python3 -m http.server 8000`
 )}
-<p>Compare your result with the editor below. On a treble staff, middle C sits on a short line below the five staff lines. Its open head has no stem because the note lasts the whole bar.</p>
+<p>Open <code>http://localhost:8000/</code> and compare your page with the example below. Look for a whole note on the short line below the staff.</p>
 <div data-example="held-note"></div>
-<p>If your page is blank, check the request for <code>vexflow-bravura.js</code> in the browser’s Network panel. A 404 usually means the server started in a different folder or the script path doesn’t match the package location. If the script loaded, check the console and make sure an element with the renderer’s ID exists when the drawing code runs.</p>
-<p>The Bravura bundle includes Bravura for music and regular and bold Academico for text. To add the jazz faces Petaluma and Petaluma Script and the Gonville music face, use <code>vexflow.js</code>. If your application loads its own fonts, choose <code>vexflow-core.js</code> and wait for those fonts before drawing.</p>
-<h2>Import VexFlow in a TypeScript application</h2>
-<p>In an existing browser project, run the same npm install command in the project directory. Put <code class="language-markup">&lt;div id="score"&gt;&lt;/div&gt;</code> in the page or component that will display the music. The following browser entry module assumes your build tool resolves npm imports and the element exists by the time you call <code>drawBar()</code>.</p>
+<p>If the page is blank, look for <code>vexflow-bravura.js</code> in the browser’s Network panel. A 404 usually means the server started in the wrong folder or the script path is wrong. If it loaded, check the console and make sure the <code>score</code> element exists before the drawing code runs.</p>
+<h2>Choose a font bundle</h2>
+<p><code>vexflow-bravura.js</code> includes Bravura for music and regular and bold Academico for text. Use <code>vexflow.js</code> if you also want Petaluma, Petaluma Script, and Gonville. To load your own fonts, use <code>vexflow-core.js</code> and wait for them before drawing.</p>
+<h2>Use TypeScript</h2>
+<p>Run <code>npm install --save-exact vexflow</code> in your project. Add <code class="language-markup">&lt;div id="score"&gt;&lt;/div&gt;</code> to your page or component. This example assumes your build tool handles npm imports. Call <code>drawBar()</code> once the element exists.</p>
 ${sample(
   'typescript',
   `import { VexFlow as VF } from 'vexflow/bravura';
@@ -123,11 +135,12 @@ async function drawBar(phrase: string) {
 
 drawBar('C4/w');`
 )}
-<p>The import gives VexFlow the local name <code>VF</code>, which you’ll also see in the guide editors. The function takes a phrase so the calling code can choose the music. Replace the argument to <code>drawBar()</code> with <code>'C4/h, G4/h'</code> and compare your page with this two-note version.</p>
+<p>The import gives VexFlow the short name <code>VF</code> that you see in the editors. Try <code>drawBar('C4/h, G4/h')</code> and compare your result with this one.</p>
 <div data-example="two-pitches"></div>
-<p>When moving another example into your application, look for values that the guide supplies, such as <code>width</code>, <code>height</code>, or <code>params</code> from an example control. <strong>Save HTML</strong> gives you a runnable copy with that setup included. The version in the guide header tells you which release the examples use.</p>
-<p>Starting in 5.11.0, the npm package contains the production builds and their type declarations. To explore the demos, open the <a href="https://vexflow.com/tests/">test gallery</a>. To debug a particular release with source maps or run its tests locally, follow the <a href="https://github.com/vexflow/vexflow/blob/5.11.0/docs/build.md#browse-the-visual-tests">build instructions for that tag</a>.</p>`,
-    'In your own page, replace C4/w with C4/h, G4/h and reload. You should see two open noteheads with stems, with G starting on beat three.',
+<h2>Take an example with you</h2>
+<p>The guide supplies <code>width</code>, <code>height</code>, and any <code>params</code> from the controls. Choose <strong>Save HTML</strong> for a runnable copy that includes them. The guide header shows the VexFlow version.</p>
+<p>Since 5.11.0, the npm package ships the production builds and type declarations. Browse the <a href="https://vexflow.com/tests/">test gallery</a> for demos. For source maps and local tests, follow the <a href="https://github.com/vexflow/vexflow/blob/5.11.0/docs/build.md#browse-the-visual-tests">build instructions for your release</a>.</p>`,
+    'On your page, replace <code>C4/w</code> with <code>C4/h, G4/h</code> and reload. Look for two open noteheads with stems. G should start on beat three.',
     ['native-lifecycle', 'fonts-export'],
     ['repo:docs/build.md', 'repo:entry/vexflow.ts']
   ),
@@ -135,43 +148,46 @@ drawBar('C4/w');`
     'choose-api',
     'tutorial',
     'EasyScore, VexTab, and the native API',
-    'Three different ways to render music notation with VexFlow.',
-    `<p>Depending on the application you’re building and how much control you need over the score, you can render notation with EasyScore, VexTab, or the native API.</p>
-<p><strong>EasyScore</strong> lets you describe notes and chords with compact strings in JavaScript. It works well when an application generates a melody or needs to attach markings to individual notes.</p>
-<p><strong>VexTab</strong> lets you write notation as text and render it without writing any code. A guitarist, for example, can enter strings, frets, and durations directly in the VexTab editor.</p>
-<p><strong>The native API</strong> gives you direct control over how VexFlow constructs, formats, and draws the score. You can use it to specify the individual heads of a chord, choose how several voices share a staff, or position a custom marking.</p>
-<h2>The same whole note in each approach</h2>
-<p>The EasyScore example draws middle C on a treble staff. The string <code>C4/w</code> supplies the pitch and duration, while the surrounding JavaScript puts the resulting note into a voice and draws the staff. You can change the string to <code>C5/w</code> to move the note up an octave.</p>
+    'Choose how to write your music in VexFlow.',
+    `<p>You can draw the same measure with EasyScore, VexTab, or the native API. Let’s try all three with a single whole note on middle C.</p>
+<h2>EasyScore</h2>
+<p>If you’re writing JavaScript, EasyScore lets you fit a melody into a short string. You can generate the notes in code and add markings to individual notes later.</p>
+<p>Here, <code>C4/w</code> is the entire measure. Try changing it to <code>C5/w</code> to move the note up an octave.</p>
 <div data-example="held-note"></div>
-<p>In VexTab, the equivalent passage is a short block of notation. The <code>staff</code> block selects standard staff notation, <code>:w</code> sets a whole-note duration, and the barline closes the measure. You can replace the contents of the <a href="https://vexflow.com/vextab/guide/#playground/first-fret">VexTab playground editor</a> with this example to render it.</p>
+<h2>VexTab</h2>
+<p>With VexTab you can write music as text without writing JavaScript. It’s particularly handy for guitar parts, where you can enter strings and frets directly.</p>
+<p>Paste this into the <a href="https://vexflow.com/vextab/guide/#playground/first-fret">VexTab playground</a>. The <code>staff</code> block gives you standard notation, <code>:w</code> sets the duration, and <code>|</code> closes the measure.</p>
 ${sample('vextab', 'staff {\n  meter 4/4\n  :w C4 |\n}')}
-<p>With the native API, you construct the note by giving it an array of pitches and a duration. This fragment creates middle C. The <a href="#lesson/native-lifecycle/native-notes">runnable native example</a> shows where to place a note in a voice and how to format and draw it.</p>
+<h2>The native API</h2>
+<p>Use the native API when you want to control how VexFlow builds and positions each part of the score. VexFlow calls the staff a <code>Stave</code>. To create a note on it, give <code>StaveNote</code> an array of pitches and a duration.</p>
 ${sample('javascript', "// Construct the same middle C whole note.\nconst middleC = new VF.StaveNote({ keys: ['c/4'], duration: 'w' });")}
-<p>The rest of this tutorial focuses on EasyScore. For more on writing notation text, follow the <a href="https://vexflow.com/vextab/guide/">VexTab tutorial</a>. The <a href="#lesson/native-handoff">final lesson</a> introduces direct construction, and the <a href="#lesson/native-lifecycle">Native API Guide</a> covers the complete drawing process.</p>`,
-    'Find the octave in each version of middle C and change it to the C above. Which part of each spelling tells you that the note still lasts for the whole bar?',
+<p>The <a href="#lesson/native-lifecycle/native-notes">full example</a> shows how to put notes in a voice and draw them.</p>
+<p>We’ll use EasyScore for the rest of the tutorial. You can also follow the <a href="https://vexflow.com/vextab/guide/">VexTab tutorial</a> or skip to the <a href="#lesson/native-handoff">last lesson</a> for an introduction to the <a href="#lesson/native-lifecycle">Native API Guide</a>.</p>`,
+    'Move middle C up an octave in each version. Which part of the code tells you it’s still a whole note?',
     ['notation', 'native-handoff']
   ),
   lesson(
     'notation',
     'tutorial',
     'Pitches, durations, and chords',
-    'How to write a melody, a chord, and a rest.',
-    `<p>A note tells the player which pitch to play and how long to hold it. EasyScore puts both pieces of information in a string, so you can write anything from a single held note to several pitches sounding together. Each example here fills one measure of 4/4, giving you four quarter-note beats to distribute as you change the music.</p>
-<h2>Hold middle C</h2>
-<p>In <code>C4/w</code>, the letter and octave identify middle C and the <code>/w</code> gives it a whole-note duration. On a treble staff the note sits on a short line below the five staff lines, with an open head and no stem.</p>
+    'Write a melody, turn a note into a chord, and leave a beat silent.',
+    `<p>How many notes fit in a measure of 4/4? That depends on how long you hold them. Let’s start with one note and keep the same four beats as we add more music.</p>
+<h2>One note for four beats</h2>
+<p><code>C4/w</code> is middle C as a whole note. Look for the open notehead on the short line below the staff.</p>
 <div data-example="held-note"></div>
-<p>Try <code>C5/w</code> to see the same note value an octave higher. As long as the duration is a whole note, that one sound fills the measure.</p>
-<h2>Change pitch on beat three</h2>
-<p>To hold C for two beats and G for the next two, write <code>C4/h, G4/h</code>. Each <code>/h</code> gives a pitch a half-note duration, and the comma places G after C. Count the four beats as you read the two notes and notice where G begins.</p>
+<p>Change <code>C4</code> to <code>C5</code>. The note moves up an octave and still fills the measure.</p>
+<h2>Two notes in a row</h2>
+<p>To play C for two beats and G for the next two, write <code>C4/h, G4/h</code>. Each <code>/h</code> gives you a half note. The comma puts G after C.</p>
 <div data-example="two-pitches"></div>
-<h2>Sound several pitches together</h2>
-<p>A chord lets several pitches begin on the same beat and share a duration. To turn the first half note into a C-major chord, group its pitches in parentheses with spaces between them. In <code>(C4 E4 G4)/h, G4/h</code>, the three stacked heads take two beats together, so the separate G still begins on beat three.</p>
+<h2>Three notes at once</h2>
+<p>Put C, E, and G in parentheses to make a C major chord. In <code>(C4 E4 G4)/h, G4/h</code>, all three pitches share the first two beats. The single G still starts on beat three.</p>
 <div data-example="chord-and-answer"></div>
-<h2>Leave a beat silent</h2>
-<p>A dot increases a note’s duration by half its original value. The dotted quarter-note chord in the next example takes one and a half beats, and the eighth note that follows takes the remaining half of beat two. On beat three, <code>B4/q/r</code> puts a quarter rest at the specified staff position before the final C enters on beat four.</p>
+<h2>Dots and rests</h2>
+<p>A dot adds half the note’s value. The dotted chord below lasts a beat and a half, so the next eighth note takes us right up to beat three.</p>
+<p>That’s where you’ll find <code>B4/q/r</code>. The <code>/r</code> makes it a rest, and <code>B4</code> tells VexFlow where to draw it. The last C comes in on beat four.</p>
 <div data-example="rhythm-basics"></div>
-<p>When several notes have the same duration, you can write it once and let the following pitches inherit it within the string. For example, <code>C4/q, D4, E4, F4</code> gives you four quarter notes. To write a sharp or flat, put the accidental next to the pitch letter as in <code>F#4</code> or <code>Bb4</code>.</p>`,
-    'In <a href="#lesson/notation/rhythm-basics">Chords, rests, and dotted rhythm</a>, replace <code>B4/q/r</code> with <code>(D4 F4 A4)/q</code>. Count through the bar with the chord sounding on beat three.',
+<p>You can leave out repeated durations, as in <code>C4/q, D4, E4, F4</code>. For a sharp or flat, put the sign right after the letter, as in <code>F#4</code> or <code>Bb4</code>.</p>`,
+    'In <a href="#lesson/notation/rhythm-basics">the last example</a>, replace <code>B4/q/r</code> with <code>(D4 F4 A4)/q</code>. You should see a D minor chord on beat three and the same C on beat four.',
     ['meter', 'beaming'],
     ['repo:docs/easyscore.md']
   ),
@@ -179,19 +195,20 @@ ${sample('javascript', "// Construct the same middle C whole note.\nconst middle
     'engraving-570',
     'tutorial',
     'Feathered beams and continuous marks',
-    'Feathered beams, tremolos, and marks that cross a system break.',
-    `<p>The shape of a beam can convey a performance instruction as well as group the notes. In a feathered beam, the strokes spread apart toward one end, suggesting a change in the rate of the attacks. For a measured passage, you can specify the written durations first and then choose the direction of the fan.</p>
-<h2>Draw a feathered group</h2>
-<p>The four sixteenth notes in the first study take one beat together, leaving three quarter-note beats for G, E, and C. Follow the space between the beam strokes over the first beat and locate the G that begins beat two.</p>
+    'Show a change of speed, repeated notes, or a gesture that spans two rows.',
+    `<p>A beam can do more than group notes. When its strokes fan out, they suggest a change in how quickly to play the notes.</p>
+<h2>Reverse the fan</h2>
+<p>Four sixteenth notes share beat one. Look at the gap between the beams, then find G on beat two.</p>
 <div data-example="feathered-group"></div>
-<p>Changing <code>feathered: 'right'</code> to <code>'left'</code> moves the wide end of the fan. The opening group still takes the time specified by its four written sixteenths, so you can reverse the instruction without changing where G enters.</p>
-<h2>Indicate repeated attacks</h2>
-<p>A tremolo uses short strokes to indicate repeated attacks over a written duration. In the second study each stem carries its own strokes. Adjust their number and notice that the three half-note heads still identify the written values. A related notation joins two pitches with strokes when the player alternates between them over a shared duration.</p>
+<p>Change <code>feathered: 'right'</code> to <code>'left'</code>. The wide end moves, but the written durations still put G on beat two.</p>
+<h2>Repeat a note</h2>
+<p>The short strokes across a stem indicate a tremolo. Change the number of strokes and look at the three half notes. Each still has the same written duration.</p>
 <div data-example="tremolo"></div>
-<h2>Continue a marking on the next row</h2>
-<p>Longer passages may need to carry a beam, glissando, or hairpin across a system break. In the <a href="https://vexflow.com/features/#feature-glissando">glissando example</a>, trace the end of one row to the start of the next to see how the printed segments describe a single musical instruction.</p>
-<p>A hairpin with a small circle at its closed end indicates <em>niente</em>, or silence. When the hairpin wraps, the circle belongs at the musical beginning of a swell or the end of a fade. Reading both rows together is the easiest way to check that the continuation preserves that meaning.</p>`,
-    'Change right to left and find the end where the beam opens. Does reversing the fan change how many beats the passage takes?',
+<p>Strokes between two notes ask the player to alternate between the pitches.</p>
+<h2>Continue on the next line</h2>
+<p>Follow the <a href="https://vexflow.com/features/#feature-glissando">glissando</a> from the end of one row to the start of the next. The player reads both segments as one continuous slide.</p>
+<p>A hairpin can wrap in the same way. A small circle at its closed end means <em>niente</em>, or silence. It belongs where the swell begins or the fade ends.</p>`,
+    'Reverse the fan in the first measure. Which end is wider now? Count the beats from the first sixteenth note to the last quarter note.',
     ['notation'],
     ['https://github.com/vexflow/vexflow/blob/5.7.0/changelog/CHANGELOG.md#570']
   ),
@@ -199,22 +216,22 @@ ${sample('javascript', "// Construct the same middle C whole note.\nconst middle
     'meter',
     'tutorial',
     'Voices and meter',
-    'How VexFlow counts the beats in a measure.',
-    `<p>A voice collects the notes and rests of one musical line and counts their durations against a meter. In a waltz written in 3/4, for example, the player expects three quarter-note beats between barlines. The voice uses that same total when it checks whether the measure is complete.</p>
-<h2>Give the voice three beats</h2>
-<p>In the first example, C, E, and G are quarter notes, so each takes one of the three available beats. The <code>time: '3/4'</code> option on the voice establishes this limit, while <code>addTimeSignature('3/4')</code> prints the signature beside the clef for the player.</p>
+    'Give a voice the right number of beats for a measure.',
+    `<p>Count “one, two, three” as you follow the notes of this waltz. In 3/4, three quarter notes fill the measure.</p>
+<h2>Where does the 3/4 go?</h2>
+<p>A <strong>voice</strong> is one line of music. With <code>time: '3/4'</code>, you tell the voice how much music to expect. With <code>addTimeSignature('3/4')</code>, you print the same information for the player.</p>
 <div data-example="three-four"></div>
-<p>To sustain the first pitch through beat two, replace the melody with <code>C5/h, G5/q</code>. G still begins on beat three because the half note takes exactly as much time as the first two quarter notes did. Give G its own <code>/q</code> here, since it would otherwise inherit the half-note duration.</p>
+<p>Try holding C for two beats. Replace the three quarter notes with <code>C5/h, G5/q</code>. G still starts on beat three. It needs its own <code>/q</code> here or it would inherit the half note from C.</p>
 ${sample(
   'javascript',
   `// A half note plus a quarter note fills one bar of 3/4.
 const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
 )}
-<h2>Diagnose an overfull measure</h2>
-<p>Compare the waltz with the four quarter notes below. Its last note fits because the voice has a 4/4 meter. If you add a fourth quarter note to the 3/4 example, the voice will report that you’ve exceeded the measure, even if you change the signature printed on the staff to 4/4.</p>
+<h2>What happens if you add a beat?</h2>
+<p>All four notes below fit because this voice is in 4/4. Add a fourth quarter note to the waltz and the voice will report an error. Changing just the printed signature won’t fix it.</p>
 <div data-example="first-notes"></div>
-<p>When a strict voice reports a timing error, count the event durations in order, including rests, dots, and tuplets, then compare the total with the voice meter. For an intentionally incomplete sketch, <code>mode: 'full'</code> allows you to leave beats unfilled. A <code>'soft'</code> voice also accepts overflow, which can be useful while experimenting with notation.</p>`,
-    'Add a fourth quarter note to the waltz and read the timing error. To keep all four notes, set the voice time to 4/4 and change the printed time signature to 4/4. Run the example and count one note on each beat.',
+<p>When a measure doesn’t add up, count the rests as well as the notes and check for dots and tuplets. If you’re still sketching, <code>mode: 'full'</code> lets you leave beats empty. A <code>'soft'</code> voice also accepts extra beats.</p>`,
+    'Add a fourth quarter note to the waltz. After you see the error, change both the voice and the printed signature to 4/4. Run it again and count one note per beat.',
     ['polyphony', 'tuplets-lesson'],
     ['repo:src/voice.ts', 'repo:docs/easyscore.md']
   ),
@@ -222,17 +239,18 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'composition',
     'tutorial',
     'Tie common pitches in two chords',
-    'Adding a direction to a chord and sustaining a shared pitch.',
-    `<p>EasyScore’s helpers let you add playing instructions to the notes you have already written. An instruction such as <em>dolce</em> belongs at a particular attack, while a tie needs to identify the pitch that continues from one attack into the next. The two chords below illustrate both situations in the same measure.</p>
-<h2>Sustain the lowest note</h2>
-<p>Read the first chord from bottom to top as C, E, G and the second as C, F, A. The upper pitches change, but the lowest note is common to both chords. The arc joining the C heads tells the player to hold that pitch through both half notes.</p>
+    'Hold a note while the rest of the chord changes.',
+    `<p>Play C, E, and G together. Now keep holding C while you move the other two notes up to F and A. How do you show the player which note to hold?</p>
+<h2>Tie the two Cs</h2>
+<p>The curved line joining the two Cs is a <strong>tie</strong>. It turns two written half notes into one continuous sound.</p>
 <div data-example="facade"></div>
-<p>In <code>score.make.tie()</code>, <code>from</code> and <code>to</code> select the two chord events from the array returned by <code>score.notes()</code>. The <code>firstIndexes</code> and <code>lastIndexes</code> arrays select the heads within those chords. Both contain zero because C is the first pitch supplied in each chord. To tie a second shared pitch, include its head index at each end as well.</p>
-<h2>Give a direction a starting point or a length</h2>
-<p>The word <em>dolce</em> asks for a gentle manner of playing beginning at the first chord. Create the annotation with <code>score.make.annotation()</code> and use <code>score.attach()</code> to place it on that chord.</p>
+<p>In <code>score.make.tie()</code>, <code>from</code> and <code>to</code> pick the chords. The arrays <code>firstIndexes</code> and <code>lastIndexes</code> pick the notes inside them. Both contain <code>0</code> because C comes first in each chord.</p>
+<h2>Add a playing instruction</h2>
+<p>The word <em>dolce</em> asks the player to play gently. Create it with <code>score.make.annotation()</code> and put it on the first chord with <code>score.attach()</code>.</p>
+<p>In the next example, compare the word above the music with the crescendo below it.</p>
 <div data-example="owned-spans"></div>
-<p>Compare the word over the opening of the second phrase with the crescendo underneath it. The word needs a single note to establish its position. The wedge needs both the first and last notes because its length tells the player how long the increase in volume should last.</p>`,
-    'Replace F4 with E4 in the second chord, then put [0, 1] in both tie index arrays. Follow C and E into the second chord and check that A is the only new attack.',
+<p>You can place <em>dolce</em> on a single note. For the crescendo, choose a start and an end so the player knows how long to keep getting louder.</p>`,
+    'In the first example, change F4 to E4 in the second chord. Set both tie arrays to <code>[0, 1]</code>. You should see ties on C and E, so A is the only new note on beat three.',
     ['typed-notes', 'references', 'diagnostics'],
     ['repo:docs/easyscore.md']
   ),
@@ -240,18 +258,18 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'typed-notes',
     'tutorial',
     'Typed notes and mixed sequences',
-    'Combining pitch strings and note objects in one voice.',
-    `<p>EasyScore accepts note objects as well as pitch strings, which is useful when one note in an otherwise ordinary melody needs a special head or an additional marking. With <code>score.sequence()</code>, you can describe that note in detail and keep the more compact string notation for the surrounding phrase.</p>
-<h2>Give one beat a cross head</h2>
-<p>The first two beats of the example are quarter notes. C is written as the string <code>C5/q</code>, while D is an object with separate <code>keys</code> and <code>duration</code> fields. In the key <code>'d/5/x'</code>, the letter and octave place D on the staff and the final suffix selects the cross head. Remove <code>/x</code> to see an ordinary head at the same pitch and beat.</p>
+    'Mix note objects and EasyScore strings in the same melody.',
+    `<p>Suppose you want a cross on just the second note. With <code>score.sequence()</code>, you can write that note as an object and use short strings for the rest of the melody.</p>
+<h2>Change one notehead</h2>
+<p>Compare <code>C5/q</code> with the D that follows. D has separate <code>keys</code> and <code>duration</code> fields. In <code>'d/5/x'</code>, the <code>/x</code> gives D its cross. Try removing it.</p>
 <div data-example="typed-sequence"></div>
-<p>The third note, E, is a dotted quarter. For this directly constructed note, <code>dots: 1</code> supplies the extra time and <code>score.make.dot()</code> supplies the mark beside the head. Count a beat and a half for E and the remaining half beat for the final eighth note. Giving each new string in a mixed sequence an explicit starting duration makes the complete rhythm easier to check.</p>
-<p>Once the sequence exists, its notes are available in playing order. The example uses their array indices to attach a fermata to the first note and the word <em>dolce</em> to the last.</p>
-<h2>Compare other head shapes</h2>
-<p>The next editor opens with <strong>Shape</strong> set to <strong>Diamond (DI)</strong>. Switch to <strong>Filled cross (X2)</strong> and compare the four quarter notes. The same suffix is applied to all four pitches, so you can follow how each shape looks as it moves up the stave.</p>
+<p>The dotted E takes a beat and a half, leaving half a beat for the last note. When you build a note this way, <code>dots: 1</code> adds the time and <code>score.make.dot()</code> draws the dot. Give each new string its own starting duration.</p>
+<p>The sequence returns the notes in order, so you can use their array positions to put a fermata on the first note and <em>dolce</em> on the last.</p>
+<h2>Try another shape</h2>
+<p>Switch <strong>Shape</strong> from <strong>Diamond (DI)</strong> to <strong>Filled cross (X2)</strong>. This time the same suffix applies to all four notes.</p>
 <div data-example="noteheads"></div>
-<p>In a percussion part, a combination of head shape and staff position can identify the instrument to strike. The <a href="#lesson/drum-parts">drum-part lesson</a> builds on that convention with a named instrument map and a sticking pattern.</p>`,
-    'Change d/5/x to d/5 and dolce to cantabile. Look at beat two and the end of the phrase to see which edit changed a notehead and which changed a playing instruction.',
+<p>In a <a href="#lesson/drum-parts">drum part</a>, the shape and position of a notehead can tell the drummer which instrument to play.</p>`,
+    'In the first example, change <code>d/5/x</code> to <code>d/5</code> and <code>dolce</code> to <code>cantabile</code>. Which edit affects beat two? Which affects the end of the phrase?',
     ['composition', 'easy-families'],
     ['repo:docs/easyscore.md']
   ),
@@ -259,14 +277,14 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'beaming',
     'tutorial',
     'Beams and stem direction',
-    'How beams show the pulse of a passage.',
-    `<p>A beam connects the stems of short notes so that a player can see how to group them when counting. Eight eighth notes fill a bar of 4/4, for example, and joining them in pairs makes the four quarter-note beats easy to recognize at a glance.</p>
-<h2>Beam the notes in pairs</h2>
-<p>Read the first measure as “one and, two and, three and, four and.” Each number falls on the first note under a beam, and each “and” falls on its partner. The beam runs between the tips of their stems, which point in the same direction within the group.</p>
+    'Group short notes so the player can see the beat.',
+    `<p>Count “one and, two and, three and, four and” as you read these eight notes. Each pair of eighth notes takes one beat.</p>
+<h2>One beam per beat</h2>
+<p>A beam joins the tips of the stems in a group. Notice how both stems point the same way and each beat starts under a new beam.</p>
 <div data-example="beam-groups"></div>
-<p>In the loop, <code>notes.slice(i, i + 2)</code> gives <code>score.beam()</code> two adjacent notes, starting at index <code>i</code> and stopping before <code>i + 2</code>. Advancing the loop by two then takes you to the start of the next beat. You can use the same method to beam four eighth notes at a time by changing both the slice length and the increment.</p>
-<p>For an uneven pulse, <a href="#lesson/automatic-beaming/automatic-beams">group seven eighth notes as 2 + 2 + 3</a> with a list of beat lengths.</p>`,
-    'In the first example, change the loop increment and the slice length from 2 to 4. Read the eight notes again and count how many beats each beam now covers.',
+<p>Look at the loop. <code>notes.slice(i, i + 2)</code> picks out two notes for <code>score.beam()</code>. Adding two to <code>i</code> takes you to the next pair.</p>
+<p>You can choose each group yourself or give EasyScore a pattern, as we’ll do with <a href="#lesson/automatic-beaming/automatic-beams">seven eighth notes</a>.</p>`,
+    'Change both the slice length and the loop increment from 2 to 4. How many beats does each of the two beams cover now?',
     ['automatic-beaming', 'tuplets-lesson', 'native-beaming'],
     ['repo:docs/score-layout.md']
   ),
@@ -274,14 +292,14 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'automatic-beaming',
     'tutorial',
     'Automatic beaming',
-    'Recurring beam patterns in simple and uneven meters.',
-    `<p>This 7/8 passage groups the eighth notes as 2 + 2 + 3. The colored beam marks the last group.</p>
-<h2>Specify the pulse as a pattern</h2>
-<p>The first passage uses two groups of two eighths followed by a group of three. Each <code>VF.Fraction</code> in the <code>groups</code> array measures a fraction of a whole note, so <code>2/8</code>, <code>2/8</code>, and <code>3/8</code> together account for exactly one measure. Follow these values into the score by counting the heads under each beam.</p>
+    'Give EasyScore a repeating pattern of beat lengths.',
+    `<p>Try counting seven eighth notes as “one two, one two, one two three.” How would you show someone else where each group begins?</p>
+<h2>Group the notes in 7/8</h2>
+<p>Give <code>score.autoBeam()</code> a <code>groups</code> array. Each <code>VF.Fraction</code> describes part of a whole note, so 2/8 + 2/8 + 3/8 fills the bar. Count the stems under the colored beam.</p>
 <div data-example="automatic-beams"></div>
-<p>The array returned by <code>score.autoBeam()</code> contains the beams in order. The example uses <code>beams[2]</code> to color the third beam, making it easy to identify the three-note group. Rearrange the durations as 3 + 2 + 2 and notice which group now has three stems. The color still belongs to the third beam, so you would change its index to zero to highlight the longest group again.</p>
-<p>For an exception within a piece, <a href="#lesson/beaming/beam-groups">select the notes for a beam</a> by their positions in the phrase.</p>`,
-    'Group the seven eighth notes as 2 + 3 + 2 and color beams[1]. Does the highlighted beam cover the three notes you would count together?',
+<p>Now put the group of three first. The color stays on the last beam because <code>score.autoBeam()</code> returns the beams in order and we colored <code>beams[2]</code>. Change that to <code>beams[0]</code> to highlight the three notes again.</p>
+<p>For a group that falls outside the pattern, you can <a href="#lesson/beaming/beam-groups">pick the notes yourself</a>.</p>`,
+    'Try 2 + 3 + 2 and color <code>beams[1]</code>. You should see three stems under the middle beam.',
     ['beaming', 'tuplets-lesson'],
     ['repo:docs/easyscore.md']
   ),
@@ -289,18 +307,18 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'tuplets-lesson',
     'tutorial',
     'Tuplets',
-    'Dividing a beat into three or more equal parts.',
-    `<p>A triplet fits three notes into the time ordinarily taken by two of the same written value. An eighth-note triplet is a common way to divide one quarter-note beat into three equal attacks. The notes keep their eighth-note appearance, while a numeral above or below the group tells the player how to count them.</p>
-<h2>Fit a triplet on the first beat</h2>
-<p>Follow C, D, and E under the 3 in the first bar, then continue to G on beat two. The three quarter notes at the end of the phrase each take an ordinary beat, so the entire measure adds up to four beats.</p>
+    'Fit three notes into one beat, then try seven in two beats.',
+    `<p>Two eighth notes usually fill a quarter-note beat. To divide that beat into three equal parts, write three eighth notes and mark them as a <strong>triplet</strong>.</p>
+<h2>Three in the time of two</h2>
+<p>Look for the 3 over C, D, and E. Count all three notes on beat one. G starts beat two.</p>
 <div data-example="triplet-bar"></div>
-<p>The call to <code>score.notes()</code> creates three eighth notes. Passing them to <code>score.make.tuplet()</code> with <code>numNotes: 3</code> and <code>notesOccupied: 2</code> adjusts their combined duration to that of two eighth notes. Apply the tuplet before collecting the notes into a voice so the voice counts one beat for the group.</p>
-<p>The beam joins the stems, and the tuplet bracket shows the extent of the rhythmic instruction. This example calls <code>setBracketed(true)</code> after automatic beaming to keep the bracket visible over the group.</p>
-<h2>Read a seven-note tuplet</h2>
-<p>The second example prints both numbers of a less familiar ratio. Seven written eighth notes occupy the time of four ordinary eighths, which accounts for the two quarter-note beats available in its 2/4 voice.</p>
+<p>Create the eighth notes with <code>score.notes()</code>, then pass them to <code>score.make.tuplet()</code>. The options <code>numNotes: 3</code> and <code>notesOccupied: 2</code> tell VexFlow how much time they share.</p>
+<p>Do this before you add the notes to the voice so it counts just one beat. To keep the bracket over the beamed notes, call <code>setBracketed(true)</code> after automatic beaming.</p>
+<h2>Seven in the time of four</h2>
+<p>The next group takes up a whole bar of 2/4. The 7:4 above it means seven eighth notes take as long as four ordinary eighth notes.</p>
 <div data-example="beamed-tuplets"></div>
-<p>Switch the direction of the melody and count the seven heads again. You can change every pitch in this group without altering the ratio, because the tuplet obtains its timing from the number of written notes and the time they share.</p>`,
-    'In <a href="#lesson/tuplets-lesson/triplet-bar">Triplets inside a complete bar</a>, set <code>ratioed: true</code>. Keep <code>setBracketed(true)</code> after automatic beaming and look for 3:2 over the first beat.',
+<p>Reverse the melody and follow the beam. The pitches change, but the seven notes still share two beats.</p>`,
+    'Set <code>ratioed: true</code> in <a href="#lesson/tuplets-lesson/triplet-bar">the triplet example</a>. Leave <code>setBracketed(true)</code> after beaming. Can you see 3:2 above the first beat?',
     ['measures', 'spacing'],
     ['repo:docs/score-layout.md']
   ),
@@ -308,17 +326,17 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'polyphony',
     'tutorial',
     'Multiple voices and staves',
-    'Writing musical lines that move independently.',
-    `<p>A voice is a musical line with its own rhythm. When one player holds a note while another plays several shorter notes, the two lines need separate voices so that their durations can be counted independently. VexFlow can place those voices together on one staff or give each a staff of its own.</p>
-<h2>Follow two voices on one staff</h2>
-<p>Start with the upward stems in the first example and read the two half notes as a melody. Then follow the downward stems to read four quarter notes over the same span of time. Consistent stem directions help the player recognize each voice even where the lines come close together.</p>
+    'Write two musical lines with different rhythms.',
+    `<p>Imagine holding a note while someone else plays two shorter notes. Each of you has a melody to follow and a rhythm to count. In VexFlow, you each get a voice.</p>
+<h2>Two voices on one staff</h2>
+<p>Follow the upward stems to read the two half notes. Then follow the downward stems to read the four quarter notes.</p>
 <div data-example="voices"></div>
-<p>The second upper note lines up with the third lower note because both voices have reached beat three. Formatting both voices together lets VexFlow align their attacks according to the amount of music that has elapsed in each line.</p>
-<h2>Give each hand a staff</h2>
-<p>In a keyboard score, the hands often occupy different registers, so a treble and a bass staff give the player a more convenient way to read the two parts. The next example puts both staves in one system with a brace on the left. Read vertically at beats one and three to see which notes sound together.</p>
+<p>Why does the second upper note line up with the third lower note? Both voices have reached beat three. Formatting the voices together keeps those notes aligned.</p>
+<h2>A staff for each hand</h2>
+<p>A pianist often reads two staves joined by a brace. Together they form a <strong>grand staff</strong>. Look down the page on beats one and three to see which notes the hands play together.</p>
 <div data-example="grand-staff"></div>
-<p>The lower notes are constructed with <code>clef: 'bass'</code>, which determines their vertical positions. Adding the bass clef to the stave supplies the sign the pianist uses to interpret those positions. If the pitches look unexpectedly high or low, check both settings before adjusting the staff spacing.</p>`,
-    'In “Treble and bass together”, replace the bass half notes with C3/q, G2, C3, G2. Which two bass notes share their starting beats with the treble notes?',
+<p>The bass clef appears twice in the code. Setting <code>clef: 'bass'</code> on the notes puts them on the right lines. Adding the clef to the staff prints the symbol for the pianist. If the bass line looks too high or low, check both places.</p>`,
+    'Replace the bass half notes with <code>C3/q, G2, C3, G2</code>. Which two notes now line up with the treble notes?',
     ['measures', 'formatting'],
     ['https://github.com/0xfe/vexflow/wiki/Using-EasyScore']
   ),
@@ -326,22 +344,23 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'easy-families',
     'tutorial',
     'Articulations, grace notes, and ornaments',
-    'Articulations, grace notes, and ornaments on a melody.',
-    `<p>VexFlow uses <strong>modifiers</strong> for many of the signs that tell a player how to perform a note. A staccato dot asks for a detached attack, a grace group supplies a short lead-in, and an ornament describes a figure around the written pitch. Attaching each mark to its principal note gives the formatter a place to reserve room for it.</p>
-<h2>Articulations and grace groups</h2>
-<p>In the first study the dots above the heads indicate staccato. Try moving them below the notes with the position control, then choose another articulation. The mark still belongs to the same attack, and the four quarter notes still fill a bar. A dot beside a head has a different meaning because it extends the written duration.</p>
+    'Add a staccato dot, a short lead-in, or a turn to a note.',
+    `<p>A dot above a note asks you to play it short. A dot beside it makes it longer. Let’s see how the position of a mark changes what you read.</p>
+<h2>Articulations</h2>
+<p>Move the staccato dots below the notes, then try a different articulation. The four quarter notes still fill the bar.</p>
 <div data-example="articulations"></div>
-<p>The small D and E before the first C in the next example are grace notes. VexFlow treats them as one group attached to the full-sized C, so they fit before its attack while the four large notes account for the main rhythm.</p>
+<h2>Grace notes</h2>
+<p>Look for the small D and E leading into C. Together they form a grace group. Count the four full-size notes to find the beat.</p>
 <div data-example="grace"></div>
-<p>Find the attachment to <code>notes[0]</code> and change the host to <code>notes[1]</code>. The small group should move together to the second beat. To change what the player does in the lead-in, edit the pitches inside the group instead.</p>
-<h2>Editorial ornaments</h2>
-<p>Parentheses around a turn can indicate that an editor supplied it. A trill can also carry a small cue head when the editor wants to specify which neighboring pitch the player should use. Look above the two half notes below for the parenthesized turn and the written B-flat above A.</p>
+<p>Change the group’s attachment from <code>notes[0]</code> to <code>notes[1]</code>. Both little notes move to beat two. Attaching a mark to a note also lets VexFlow make room for it when it lays out the music.</p>
+<h2>Ornaments</h2>
+<p>Parentheses around a turn can tell you an editor added it. Over the A, a small B-flat shows which pitch to use for the trill.</p>
 <div data-example="edition-marks"></div>
-<h2>Try another attachment</h2>
-<p>The family control in the last editor lets you compare several kinds of markings on a working score. Choose <strong>grace</strong> to examine a grace-note group and a subgroup of small notes, or <strong>percussion</strong> to see how head shapes distinguish sounds at different positions on the staff.</p>
+<h2>Try a different marking</h2>
+<p>Set <strong>Family</strong> to <strong>grace</strong> to compare two groups of small notes. Then choose <strong>percussion</strong> and look for two different noteheads on one stem on beat three.</p>
 <div data-example="easyscore-families"></div>
-<p>Choose <strong>percussion</strong> to find the two heads sharing a stem on beat three. In the <a href="#lesson/drum-parts/snare-sticking">snare study</a>, a <code>PercussionMap</code> supplies the head and staff position for each named snare stroke.</p>`,
-    'In the last example, choose grace and change one of the grace pitches. Follow the small note to the full-size note it leads into and check which of the two moved.',
+<p>In the <a href="#lesson/drum-parts/snare-sticking">snare example</a>, <code>PercussionMap</code> chooses the head and staff position for each stroke.</p>`,
+    'Choose <strong>grace</strong> in the last example and change one grace note’s pitch. Does the full-size note it leads into move too?',
     ['typed-notes', 'easy-structure'],
     ['repo:docs/easyscore.md']
   ),
@@ -349,17 +368,17 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'spans-helpers',
     'tutorial',
     'Ties, slurs, and expression spans',
-    'Markings that extend across a musical phrase.',
-    `<p>Slurs, hairpins, and ties all connect written notes, but they tell the performer different things. A slur groups notes into a phrase, a hairpin describes a gradual change in loudness, and a tie carries a sounding pitch into its next written value. You can describe each of these marks in EasyScore by choosing notes as its endpoints.</p>
-<h2>Place a slur and a crescendo</h2>
-<p>In the first example, read the rising C, D, E, G under the curved slur. The wedge underneath opens toward the end of the phrase, asking the player to grow louder through the four notes. Both markings happen to begin and end together in this passage.</p>
+    'Choose where a slur, crescendo, or tie starts and ends.',
+    `<p>Follow C, D, E, and G in the example below. The slur above the notes groups them into a phrase. The wedge below them opens to the right, asking you to get louder.</p>
+<h2>Move the start of the slur</h2>
+<p>Both marks start on C. To start the slur on D, change <code>from</code> in <code>score.make.curve()</code> to <code>notes[1]</code>.</p>
 <div data-example="owned-spans"></div>
-<p>To start the phrase marking a beat later, change the <code>from</code> argument of <code>score.make.curve()</code> to <code>notes[1]</code>. The slur now starts over D, while the crescendo still begins under C. Keeping the endpoints as note references lets each mark follow its own portion of the music when the spacing changes.</p>
-<h2>Tie a repeated pitch</h2>
-<p>The second example contains two half notes at the same pitch. A tie between them means that the player sounds C once and holds it for the combined four beats. A slur across different pitches would allow the player to change pitch as the phrase continues.</p>
+<p>The crescendo still starts on C. Each mark follows its own pair of notes, even when the spacing changes.</p>
+<h2>Hold a pitch with a tie</h2>
+<p>The curve below joins two Cs. This one is a tie, so you play C once and hold it for four beats.</p>
 <div data-example="named-notes"></div>
-<p>The note string assigns the names <code>start</code> and <code>end</code> to the two attacks. You can use <code>score.getNote()</code> to retrieve these endpoints later, which is convenient if your application lets someone insert notes before them. For tied chords, also specify which heads carry the sustained pitches, as in the <a href="#lesson/composition">chord example</a>.</p>`,
-    'Change the destination of the slur to <code>notes[2]</code>. The slur should end at E. Which marking continues to the final G?',
+<p>We named the half notes <code>start</code> and <code>end</code>. Use <code>score.getNote()</code> to find them even if you insert notes earlier in the phrase. For a <a href="#lesson/composition">tie between chords</a>, you’ll also need to choose which pitches to hold.</p>`,
+    'End the slur in the first example at <code>notes[2]</code>. It should stop at E. Which mark still reaches G?',
     ['structured-composition', 'spans'],
     ['repo:docs/easyscore.md']
   ),
@@ -367,20 +386,20 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'easy-tablature',
     'tutorial',
     'Tablature with EasyScore',
-    'String and fret positions for a guitar part.',
-    `<p>Guitar tablature tells a player where to play each note. The lines represent strings, with string 1 at the top, and the number on a line gives the fret to stop. Since the same pitch may be available in several places on a guitar, tablature can specify a fingering more precisely than a pitch name alone.</p>
-<h2>Place a note on a string</h2>
-<p>Follow frets 3, 5, 7, and 8 along the same string in the first example. The string control moves all four numbers to another line. Although the fret numbers remain the same, moving to a string with a different tuning changes the pitches the guitarist plays.</p>
+    'Show a guitarist which string and fret to play.',
+    `<p>You can play the same pitch in several places on a guitar. Tablature tells you exactly where to put your fingers. Each line is a string, with string 1 at the top. The numbers are frets.</p>
+<h2>Choose a string</h2>
+<p>Follow frets 3, 5, 7, and 8. Move them to a different string with the control below. The numbers stay the same. What happens to the pitches?</p>
 <div data-example="tablature"></div>
-<p>Each entry in <code>positions</code> has a <code>str</code> and a <code>fret</code>, while the enclosing tab note supplies the duration. For a chord, put several string and fret pairs in the same array so the player sees them at a single attack.</p>
-<h2>Add a bend, slide, or hammer-on</h2>
-<p>The next passage stays on string two but gives the player a different way to produce each sound. The arrow at fret 3 asks for a bend, the diagonal line connects frets 5 and 7 with a slide, and the H indicates a hammer-on from 7 to 8.</p>
+<p>Each entry in <code>positions</code> pairs a <code>str</code> with a <code>fret</code>. The tab note supplies the duration. Put several pairs in the same array to play them as a chord.</p>
+<h2>Bend, slide, and hammer on</h2>
+<p>On string 2, bend at fret 3, slide from 5 to 7, then hammer on from 7 to 8. Look for the arrow, the diagonal line, and the H.</p>
 <div data-example="easy-tab"></div>
-<p>The bend attaches to the note where the guitarist pushes the string. Both the slide and the hammer-on take a starting and ending note, since a player needs to see the destination as well. Change the last fret to 10 and follow the H to its new endpoint, then check that the slide still ends at fret 7.</p>
-<h2>Lead into a fretted note</h2>
-<p>The small 2 in the last example is a grace note leading into fret 3. Attaching its group to the following full-sized note lets the formatter make room for the lead-in without adding another quarter note to the voice.</p>
+<p>The bend attaches to one note. The slide and hammer-on each need a starting note and a destination.</p>
+<h2>Add a grace note</h2>
+<p>The small 2 leads into fret 3. Attach the grace group to the full-size note so VexFlow makes room for it without counting another beat.</p>
 <div data-example="grace-tab"></div>`,
-    'In the <a href="#lesson/easy-tablature/easy-tab">hammer-on example</a>, change fret 8 to 10 and follow the H from fret 7. Change the bend text from “Full” to “½” and find it above fret 3. Continue with the <a href="#lesson/tab/bossa-anticipation">bossa anticipation</a> or <a href="#lesson/tab/string-mute-bend">Drop D bend</a>.',
+    'In <a href="#lesson/easy-tablature/easy-tab">the hammer-on</a>, change fret 8 to 10 and “Full” to “½”. Follow the H from fret 7 and check the bend at fret 3. Then try the <a href="#lesson/tab/bossa-anticipation">bossa rhythm</a> or the <a href="#lesson/tab/string-mute-bend">Drop D bend</a>.',
     ['easy-structure', 'tab'],
     ['repo:docs/easyscore.md']
   ),
@@ -388,19 +407,19 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'easy-structure',
     'tutorial',
     'Staff markings and special measures',
-    'Signatures, repeats, and rehearsal directions on a staff.',
-    `<p>Some markings apply to a whole passage or identify a boundary in the music. A key signature tells the player which accidentals to expect, a repeat barline indicates where to play a passage again, and a rehearsal letter gives the ensemble a place to start together. In EasyScore these markings belong to a stave, so they can also appear in a measure that contains only rests.</p>
-<h2>Establish the key before the first beat</h2>
-<p>Choose D in the <strong>Key</strong> control and find the two sharps beside the treble clef. Then choose F major and look for its single flat. As the number and width of the signs change, the formatter needs a different amount of space before the first note in the measure.</p>
+    'Set the key, mark a repeat, and give the players a place to start.',
+    `<p>How do you tell the whole band to start at letter B? Put a rehearsal mark on the staff. Like a key signature or a repeat sign, it belongs to the passage and can appear even when the player is resting.</p>
+<h2>Set the key</h2>
+<p>Choose <strong>D</strong> under <strong>Key</strong> and look for two sharps beside the treble clef. Switch to F major. How much room does the single flat take up?</p>
 <div data-example="keys"></div>
-<h2>Mark the end of a passage</h2>
-<p>The next staff has an opening repeat at the left. Choose <strong>End repeat (REPEAT_END)</strong> in the <strong>End barline</strong> control and follow the dots back toward the music they enclose. A double barline at the same position can separate two sections without asking the player to repeat.</p>
+<h2>Repeat a passage</h2>
+<p>The dots on the left mark the start of a repeat. Set <strong>End barline</strong> to <strong>End repeat (REPEAT_END)</strong> to close it. Compare that with a double barline, which simply divides two sections.</p>
 <div data-example="barlines"></div>
-<h2>Help performers find their place</h2>
-<p>Choose <strong>labels</strong> in the last study and locate the tempo indication and rehearsal letter. The tempo gives the pace of the music, while the letter identifies a location that players can refer to during rehearsal. Switch to <strong>connector</strong> to see how a mark joining two staves uses both of their positions.</p>
+<h2>Mark a rehearsal point</h2>
+<p>Select <strong>labels</strong> under <strong>Family</strong>. The letter tells everyone where to start and the tempo tells them how fast to play.</p>
 <div data-example="easyscore-structure"></div>
-<p>For repeated music with alternate endings, place a numbered bracket over the measures played on each pass. A player who rests through several measures may instead need a single rest with a count above it. The illustrated features below show these conventions at the scale of a complete passage.</p>`,
-    'Set <strong>Family</strong> to <strong>labels</strong> and change <code>bpm: 96</code> to <code>bpm: 72</code>. Find the new metronome mark. Then choose <strong>connector</strong> to see which two staves it joins.',
+<p>The illustrations below show two more ways to help players keep their place. A numbered bracket tells them which ending to play on each pass. A number above a long rest tells them how many measures to count.</p>`,
+    'With <strong>labels</strong> selected, change <code>bpm: 96</code> to <code>bpm: 72</code> and find the new tempo. Switch to <strong>connector</strong>. Which two staves does it join?',
     ['structured-composition', 'easy-tablature'],
     ['repo:docs/easyscore.md']
   ),
@@ -408,17 +427,18 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'references',
     'tutorial',
     'Named notes and source inspection',
-    'Finding a note in the score or in its source text.',
-    `<p>EasyScore lets an application give notes names and look up the notation text that produced them. A name is useful when an edit changes a note’s position in a phrase, while a source range lets an editor highlight the relevant characters when someone selects the printed note.</p>
-<h2>Give a note a name</h2>
-<p>The first study contains two C half notes, so the pitch alone could identify either one. In the notation string, <code>id="start"</code> names the first note and <code>id="end"</code> names the second. The call to <code>score.getNote('start')</code> retrieves the note where both the tie and the word “hold” begin.</p>
+    'Find a note by name and trace it back to the code.',
+    `<p>If a phrase has two Cs, how do you tell VexFlow which one to tie? Give each a name.</p>
+<h2>Find the first C</h2>
+<p>Look for <code>id="start"</code> and <code>id="end"</code> in the note string. We use <code>score.getNote('start')</code> to find the C where the tie and the word “hold” begin.</p>
 <div data-output data-example="named-notes"></div>
-<p>Click the first C, or open <strong>Score settings and downloads → Inspect notation</strong>, choose the StaveNote named <code>start</code> and press <strong>Inspect</strong>. Compare the selected text with the output below the score. The code calls <code>getSource()</code> on that note and uses the returned start and end offsets to print the matching part of the input string. If you change the name, update the notation and its lookup together so they still refer to the same musical event.</p>
-<h2>Refer to notes by position</h2>
-<p>For a short fixed phrase, the notes’ array indices can be all you need. In the second study, follow the references to the first and fourth notes into the slur and the crescendo. Inserting another note earlier would shift those indices, whereas an ID attached to the intended endpoint can remain the same.</p>
+<p>Click the first C. You can also open <strong>Score settings and downloads</strong>, expand <strong>Inspect notation</strong>, choose the <code>StaveNote</code> named <code>start</code>, and press <strong>Inspect</strong>.</p>
+<p>Compare the highlighted text with the output. <code>getSource()</code> gives you the start and end positions of the note in the string. The guide can highlight that text when it finds one matching literal in the editor. If you generate the string or use it twice, you can still inspect the note’s properties.</p>
+<h2>Find a note by position</h2>
+<p>For a short melody you can use array positions. Follow the first and fourth notes into the code for the slur and crescendo.</p>
 <div data-example="owned-spans"></div>
-<p>Source selection also depends on what the editor contains. The guide highlights text when it finds a unique matching literal in the current code. If an application generates the pitch string or uses the same literal twice, the guide can still show the note’s properties without selecting an ambiguous location.</p>`,
-    'Inspect the first C and find <code>id="start"</code> in the selected text. Rename it in the note string and in <code>getNote()</code>. Inspect that note again and compare its new name with the output.',
+<p>Inserting a note at the beginning shifts every index. A name can stay with the same note through the edit.</p>`,
+    'Rename <code>start</code> in both the first note and the call to <code>getNote()</code>. Inspect the first C again. Does its new name appear in both the selection and the output?',
     ['managed-construction', 'spans-helpers'],
     ['repo:docs/easyscore.md']
   ),
@@ -426,16 +446,17 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'managed-construction',
     'tutorial',
     'Roll back an incomplete phrase',
-    'Building a phrase as one edit and setting defaults for one voice.',
-    `<p>Adding a phrase in a notation editor can involve several steps. The editor creates notes, registers their IDs, and attaches any markings that refer to them. If a step fails, the musician should still be able to work with the last complete version of the score.</p>
-<h2>Build a phrase as one edit</h2>
-<p>Use <code>score.build()</code> to group the construction steps that should succeed together. The example creates a note with the ID <code>discarded</code>, then deliberately throws an error before the phrase is complete. After catching the error it looks up the ID to see whether EasyScore kept the note.</p>
+    'Keep the last complete score when an edit fails.',
+    `<p>Imagine adding a phrase to a score. You’ve created the first note and given it a name when the next step fails. What happens to that name?</p>
+<h2>Treat the phrase as one edit</h2>
+<p>Put the steps that need to succeed together inside <code>score.build()</code>. Here we create a note named <code>discarded</code> and deliberately throw an error. Once we catch the error, we look for the note.</p>
 <div data-output data-example="managed-batch"></div>
-<p>The output reads “Rolled back: true” because the lookup found no such note. The two lines on the staff come from the successful edit that follows. Keep the callback synchronous and draw the music after it returns. If your program also keeps its own editing history, record the accepted phrase there once the build succeeds.</p>
-<h2>Set defaults for the bass line</h2>
-<p>Look for <code>score.withDefaults()</code> in the same example. Its callback creates two half notes for the lower staff, where the pitches use bass clef and the stems point down. Once the callback returns, the upper melody uses the score’s previous defaults. A choice you make for one hand can stay local to that passage.</p>
-<p>The notes, voices, and markings that you build together belong to one score. If you construct a custom object separately, <code>adopt()</code> lets you tell EasyScore how it will be used, for example as a note in a voice. The EasyScore reference below describes the available roles.</p>`,
-    'Choose two different half notes for the bass phrase and check their stems. How can you tell from the upper melody that the bass settings applied only inside the callback?',
+<p>The output shows <code>Rolled back: true</code> because EasyScore removed the name. The music you see comes from the next edit, which succeeded.</p>
+<p>Keep the callback synchronous. Draw the music and save the edit in your app’s history once the build succeeds.</p>
+<h2>Use different defaults for the left hand</h2>
+<p>Look at <code>score.withDefaults()</code>. Inside the callback, the bass notes use bass clef and downward stems. When it returns, the treble melody gets the previous settings back.</p>
+<p>Keep the notes, voices, and markings in one score. If you build a custom object separately, use <code>adopt()</code> to tell EasyScore what role it plays, such as a note in a voice.</p>`,
+    'Replace the two bass half notes with pitches of your choice. Check their stems and the position of the treble melody. Where do the bass settings stop applying?',
     ['diagnostics', 'references'],
     ['repo:docs/easyscore.md']
   ),
@@ -443,21 +464,21 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'diagnostics',
     'tutorial',
     'Options, diagnostics, and failed edits',
-    'Finding errors in notation and reporting them in an editor.',
-    `<p>A musician typing a phrase will often leave it incomplete for a moment. An editor can inspect the new text and show where it needs attention while the last usable score stays on screen. In EasyScore, parsing the text and constructing the notes are separate steps.</p>
-<h2>Inspect a note string</h2>
-<p>The first example passes <code>'C4/q, invalid'</code> to <code>parseNotation()</code>. Look in the output for the diagnostic that identifies the part of the string the parser could not read. The whole note you see on the staff comes from a separate, valid note string.</p>
+    'Point out a mistake in the editor while keeping the last good score on screen.',
+    `<p>Halfway through typing a note, you might have a perfectly good melody on screen and an incomplete one in the editor. EasyScore lets you check the new text before you draw it.</p>
+<h2>Find the first mistake</h2>
+<p>We pass <code>'C4/q, invalid'</code> to <code>parseNotation()</code>. Look at the error in the output. The whole note on the staff comes from a separate string.</p>
 <div data-output data-example="parse-diagnostics"></div>
-<p>Replace <code>invalid</code> in the parsing call with <code>D4/q</code>. The output changes from a diagnostic at offsets 6 to 7 (the end is exclusive) to an empty array, <code>[]</code>. Both quarter notes have a valid spelling. Together they fill only half of a 4/4 measure, which becomes relevant when you put them in a voice that checks its duration.</p>
-<h2>Relate the score to its source</h2>
-<p>The start and end offsets in a diagnostic let an editor select the affected characters with <code>input.slice(start, end)</code>. The selection starts at the first offset and stops just before the second. The same convention lets you locate a successfully constructed note in the source.</p>
+<p>Replace <code>invalid</code> with <code>D4/q</code>. The empty array <code>[]</code> means both notes are spelled correctly. They still fill only half a bar of 4/4. The voice checks that when you add the notes.</p>
+<h2>Highlight the problem</h2>
+<p>The original error starts at position 6 and ends just before position 7. Use <code>input.slice(start, end)</code> to select that character. You can find a valid note the same way.</p>
 <div data-output data-example="named-notes"></div>
-<p>Inspect the first C in this example and compare the selected characters with the note string. The note has an ID as well as a source range, so the application can refer to that particular C even if the same pitch occurs again.</p>
-<h2>Validate an option supplied by your application</h2>
-<p>Suppose your application highlights a player’s entrance. In the last example, <code>mark="entry"</code> describes that entrance in the note string. The program declares the option in <code>extensions</code> and supplies a validator that checks its value. A separate hook applies the color when the note is constructed.</p>
+<p>Inspect the first C. Its source range tells you which characters to highlight. Its ID tells you which C you’ve selected.</p>
+<h2>Check a custom option</h2>
+<p>Suppose your app highlights a player’s entrance. Here <code>mark="entry"</code> identifies the note. Declare <code>mark</code> in <code>extensions</code>. The <code>validate</code> function checks its value, and a separate hook colors the note.</p>
 <div data-example="option-validation"></div>
-<p>Try <code>mark="other"</code> in the note string. The preview reports <strong>Render failed</strong> with <code>Expected mark="entry"</code>. Restoring <code>entry</code> gives you a valid note again and lets you see which notehead receives the color. Keeping the check separate from the drawing step also lets an editor report a problem while someone is still typing.</p>`,
-    'In the parsing example, change invalid to D4/q and compare the output with the staff. Which call would you edit if you also wanted to change the displayed whole note?',
+<p>Change the value to <code>mark="other"</code>. Look for <strong>Render failed</strong> and <code>Expected mark="entry"</code>. Restore <code>entry</code> and find the colored notehead.</p>`,
+    'In the first editor, fix the invalid phrase. Why does the staff still show a whole note? Find the call that would change it.',
     ['composition', 'troubleshooting'],
     ['repo:docs/easyscore.md']
   ),
@@ -465,18 +486,18 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'measures',
     'tutorial',
     'Measures and responsive sheets',
-    'Laying out a score that wraps to fit the screen.',
-    `<p>A sheet arranges measures into rows according to the space available for the music. On a wide screen a tune might fit on a single row, while a phone may need several rows to keep the same notes legible. Giving the sheet complete measures to work with lets the reader continue at a barline when the music wraps.</p>
-<h2>Divide a melody at the barlines</h2>
-<p>EasyScore can read several measures from one string. In <code>score.measures('C5/h, E5 | G5/w')</code>, the vertical bar separates two half notes in the first measure from a whole note in the second. The result is an array for each measure, ready to use when constructing its voice.</p>
+    'Wrap a melody onto as many rows as the screen needs.',
+    `<p>A tune that fits on one line on a laptop might take three on a phone. Give VexFlow the music one measure at a time and it can break the line at a barline.</p>
+<h2>Where does a measure end?</h2>
+<p>In <code>score.measures('C5/h, E5 | G5/w')</code>, the vertical bar divides the music into two measures. You get an array of notes for each one.</p>
+<p>Reduce <strong>Row width</strong> and watch the last whole-note C. When there’s too little room, its entire measure moves down a row.</p>
 <div data-example="sheet"></div>
-<p><strong>Try it.</strong> In <a href="#lesson/measures/sheet">Responsive sheets</a>, add <code>| G5/h, C5/h</code> after the final whole note and reduce <strong>Row width</strong>. Can you find a width that moves the new measure to another row while keeping its two half notes together?</p>
-<p>Follow the last whole-note C in the four-measure example as you reduce the row width. The whole measure moves when there is too little room for it at the end of a row. Two bars that take the same musical time can need different widths, particularly when one has several short notes, accidentals, or lyrics to fit around its attacks.</p>
-<h2>Measure the height after the rows are known</h2>
-<p>The next example uses <code>compose()</code> to build a sheet from a description of the measures. Find <code>result.sheet.format()</code> before the call to <code>getHeight()</code>. The drawing surface needs to accommodate every row, and the number of rows depends on the width at which the sheet was formatted.</p>
+<p>Two bars can last the same four beats and take up quite different amounts of space. Eight short notes with lyrics need more room than a single whole note.</p>
+<h2>How tall is the score?</h2>
+<p>In the next example, <code>score.compose()</code> builds the sheet. Notice that <code>result.sheet.format()</code> comes before <code>getHeight()</code>. Until we know how many rows the music needs, we can’t tell how tall to make the drawing.</p>
 <div data-example="compose-measures"></div>
-<p>To reflow an existing score, format the sheet at the new width, read its height, and resize the surface before redrawing. Clear the previous drawing if you retained its objects. If your layout needs fixed paper dimensions or a page turn at a particular bar, the <a href="#lesson/page-layout">printed page lesson</a> uses these same musical building blocks in a publication.</p>`,
-    '',
+<p>When the width changes, format the sheet again, read its height, and resize the drawing surface. Clear the old drawing before you redraw. For fixed paper sizes and page turns, see <a href="#lesson/page-layout">printed pages</a>.</p>`,
+    'In <a href="#lesson/measures/sheet">the first example</a>, add <code>| G5/h, C5/h</code> after the last whole note. Reduce <strong>Row width</strong> until the two new notes move together to the next row.',
     ['structured-composition', 'composition', 'spacing'],
     ['repo:docs/sheets-and-themes.md']
   ),
@@ -484,17 +505,17 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'structured-composition',
     'tutorial',
     'Compose aligned measures',
-    'Describing a piece one measure at a time.',
-    `<p>With <code>score.compose()</code> you describe a piece as a set of staves, each containing measures and voices. This is useful for music with pickups or meter changes, where several parts need to arrive at the same barline even though they play different rhythms.</p>
-<h2>Give a pickup its actual length</h2>
-<p>The first melody starts with a single D under a 4/4 signature. A player reads that note as a pickup leading into the next bar, so the program needs to allow just one quarter-note beat before the first barline. In the measure description, <code>span: '1/4'</code> supplies that length without changing the opening time signature.</p>
+    'Line up the parts of a score through a pickup and a change of meter.',
+    `<p>A piece in 4/4 can start with just one beat. How do you keep the 4/4 signature and still put a barline after the first note?</p>
+<h2>Write a pickup</h2>
+<p>With <code>score.compose()</code>, you give each staff a list of measures and each measure its voices. Set <code>span: '1/4'</code> on the first measure to give the opening D just one beat.</p>
 <div data-example="compose-measures"></div>
-<p>Follow the <code>melody</code> staff into its second measure. The new <code>time: '2/4'</code> applies to the full bar, and the two quarter notes fill it. They also have IDs, <code>a</code> and <code>b</code>, which the curve uses as endpoints. That lets you describe the phrase before you know where on the page either note will appear.</p>
-<h2>Align a keyboard passage</h2>
-<p>In the second score both hands enter on the pickup, each with a quarter note before the first barline. Look at the 2/4 measure that follows. The upper staff has two triplets over a held pitch, while the lower staff has a half-note chord. Counting each voice separately brings every line to the same next barline.</p>
+<p>The next measure switches to <code>time: '2/4'</code>. Its two quarter notes have IDs <code>a</code> and <code>b</code>, so you can draw a curve between them before you know where they’ll fall on the page.</p>
+<h2>Bring both hands to the same barline</h2>
+<p>Here each hand plays one quarter note on the pickup. In the next bar, the right hand plays two triplets over a held note while the left holds a chord. Count two beats in each voice.</p>
 <div data-example="easyscore-composition"></div>
-<p>Give every staff in a composition the same number of measures with matching spans at each position, including written rests where a part is silent. If the players use independent local barlines, the independent-meter exhibit below shows a layout for that case. You can use the width control here to see how an aligned passage wraps while the pickup, its barline, and its voices stay together.</p>`,
-    'In <a href="#lesson/structured-composition/compose-measures">Compose a pickup and changing meter</a>, append <code>{ voices: [{ notes: "A5/q, G5" }] }</code> to the melody’s measures. Narrow the window and find A and G together in the new 2/4 bar.',
+<p>Give every staff the same number of measures and match their lengths, even where one part has rests. Try narrowing the score to see how the parts wrap together. For music with separate barlines, see the independent meters illustration below.</p>`,
+    'In <a href="#lesson/structured-composition/compose-measures">the pickup example</a>, append <code>{ voices: [{ notes: "A5/q, G5" }] }</code> to the melody’s measures. Check that A and G share the new 2/4 bar.',
     ['composition-policies', 'measures'],
     ['repo:docs/easyscore.md']
   ),
@@ -502,17 +523,18 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'composition-policies',
     'tutorial',
     'Keys, state changes, and row breaks',
-    'How key and clef changes affect a written score.',
-    `<p>EasyScore can take the active key signature into account when deciding which accidentals to print. You still specify the pitch of each note, including its sharp or flat, so the musical source remains meaningful when a signature changes or a measure moves to a new row.</p>
-<h2>Follow F through a measure in G major</h2>
-<p>The first bar contains F-sharp twice, followed by F-natural twice. Under the G-major signature a player already expects the sharp, so the opening two notes need no additional sign. The third note needs a natural to cancel that expectation, and the fourth can use the natural established earlier in the bar.</p>
+    'Decide when to print accidentals and where to change clef, key, or meter.',
+    `<p>In G major, the key signature already tells you to play F-sharp. What should you see if the melody goes F-sharp, F-sharp, F-natural, F-natural?</p>
+<h2>Follow the four Fs</h2>
+<p>With <code>accidentals: 'key-aware'</code>, the first two notes need no sign. The third needs a natural, which lasts through the fourth note.</p>
 <div data-example="accidental-policy"></div>
-<p>Change <code>accidentals</code> from <code>'key-aware'</code> to <code>'literal'</code> and compare the four written heads. The code still supplies <code>F#5</code> for both sharp pitches. This setting controls how to print them, so an edit to the policy and an edit to the notes themselves have different musical purposes.</p>
-<h2>Make a change at its musical position</h2>
-<p>The second bar of that same example moves to C major and bass clef after its first half note. The later G3 and C4 therefore use the new clef. In the <a href="#lesson/composition-policies/accidental-policy">key and clef example</a>, change the inline clef to treble and raise those two pitches an octave. Check the new clef and the two notes after it. When several voices share the staff, put the change at the same elapsed time in each voice so all players have a common point of reference.</p>
-<div data-example="compose-measures"></div>
-<p>The pickup example puts its change of meter at a barline. Read the 4/4 signature on the pickup and the 2/4 signature at the start of the next measure. Because the code requests <code>signatures: 'every-measure'</code>, the current signatures will also be present if either full measure begins a new row. Checking the clef and key at the left edge is a useful way to proofread a score after reflow.</p>`,
-    'In the pickup example, locate the printed 2/4 signature immediately after the first barline. Narrow the score and find that same meter at the start of a new row.',
+<p>Switch to <code>'literal'</code> and compare the signs. Keep both <code>F#5</code> pitches in the code. That way the music still says exactly which pitches to play if you change key.</p>
+<h2>Change clef in the middle of a bar</h2>
+<p>In bar two of the <a href="#lesson/composition-policies/accidental-policy">same example</a>, the music switches to C major and bass clef after the half note. Try treble clef and raise G3 and C4 an octave. If several voices share a staff, make the change at the same beat in each voice.</p>
+<h2>Start a new row</h2>
+<p>The next score changes from 4/4 to 2/4 after the pickup. With <code>signatures: 'every-measure'</code>, the player sees the current signatures whichever measure starts the row.</p>
+<div data-example="compose-measures"></div>`,
+    'Find the first 2/4 sign after the pickup. Narrow the score until a full measure starts a new row. Can you still tell the meter?',
     ['structured-composition', 'diagnostics'],
     ['repo:docs/easyscore.md']
   ),
@@ -520,17 +542,18 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'native-lifecycle',
     'api',
     'Renderer and drawing lifecycle',
-    'How a renderer, a stave, and a voice turn a measure into a drawing.',
-    `<p>The native API lets you control both the drawing surface and the musical objects that appear on it. A renderer provides the surface, a stave establishes the staff lines and clef, and a formatter positions the notes along those lines. Drawing an empty staff first gives you a way to check the page setup before adding pitches or rhythm.</p>
-<h2>Give the staff a place on the page</h2>
-<p>The example passes the page element and <code>VF.Renderer.Backends.SVG</code> to the renderer. Its <code>resize()</code> call sets the size of the image in pixels. The stave has its own geometry inside that image. In <code>new VF.Stave(20, 50, width - 40)</code>, the first two values position the stave, and the last leaves a margin of 20 pixels on either side.</p>
+    'Draw an empty staff, then add a measure of music.',
+    `<p>Start with just the staff. If you can see five lines and a clef, you know the renderer has a place to draw the notes.</p>
+<h2>Set up the drawing surface</h2>
+<p>Give the renderer a page element and <code>VF.Renderer.Backends.SVG</code>. Use <code>resize()</code> to set the image size in pixels.</p>
+<p>Inside that image, <code>new VF.Stave(20, 50, width - 40)</code> places the staff at x = 20 and y = 50. Subtracting 40 from the width leaves 20 pixels on either side.</p>
 <div data-example="native-stave"></div>
-<p>Follow <code>context</code> from <code>renderer.getContext()</code> to <code>stave.setContext(context).draw()</code>. This is how the stave knows where to draw its lines, clef, and time signature. If you move the stave downward, those markings move with it while the top of the SVG stays in place.</p>
-<h2>Give the notes positions in a measure</h2>
-<p>The second example uses the same kind of surface but supplies a voice containing four beats. Read the bar as C, D, a rest, and a chord. At construction time the notes have pitches and durations, but the horizontal position of the chord depends on the three beats before it and the space available after the clef.</p>
+<p>Follow <code>context</code> from <code>renderer.getContext()</code> to <code>stave.setContext(context).draw()</code>. The context tells the staff where to draw its lines, clef, and time signature.</p>
+<h2>Give the notes room</h2>
+<p>Count C, D, a rest, and a chord. We know the chord starts on beat four as soon as we count the notes. To find its position in pixels, we also need to know how much room is left after the clef.</p>
 <div data-example="native-notes"></div>
-<p>The call to <code>formatToStave()</code> gives the formatter that space. Once it has positioned the notes, <code>voice.draw(context, stave)</code> draws them against the staff. If you can see staff lines and a clef in your own score but the notes are missing, follow the voice through these two calls. The same formatting sequence applies when the renderer uses Canvas.</p>`,
-    'Move the stave from x = 20 to x = 40 and shorten it by 20 pixels. The left endpoint moves 20 pixels and the right endpoint stays in place. Then try changing the renderer width by itself.',
+<p><code>formatToStave()</code> fits the voice into that space. Then <code>voice.draw(context, stave)</code> draws the notes. If you see a clef but no music, check that you passed the voice through both steps. The order is the same on Canvas.</p>`,
+    'Move the staff from x = 20 to x = 40 and shorten it by 20 pixels. The right barline should stay put. Now change just the renderer width. What moves?',
     ['native-notes-lesson', 'fonts-export'],
     ['repo:src/renderer.ts', 'repo:src/stave.ts']
   ),
@@ -538,17 +561,17 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'native-notes-lesson',
     'api',
     'Notes, rests, and voices',
-    'Representing single notes, chords, and silence in a voice.',
-    `<p>A musical voice is a line with its own rhythm. With the native API, you build it from objects that each occupy an amount of musical time. A single pitch, a rest, and a chord can each take one beat, even though they look quite different on the staff.</p>
-<h2>Read one object per beat</h2>
-<p>In this measure of 4/4, the first two <code>StaveNote</code> objects each have one pitch in their <code>keys</code> array and a quarter-note duration, <code>'q'</code>. The third has duration <code>'qr'</code>, which makes it a quarter rest. Its key, <code>'b/4'</code>, gives the rest a position on the staff.</p>
+    'Give a note, a rest, or an entire chord one beat in a voice.',
+    `<p>Count four beats in the measure below. Each beat has one <code>StaveNote</code>, even the silent beat and the chord.</p>
+<h2>Read the keys and duration</h2>
+<p>The first two notes each have one pitch in <code>keys</code> and a quarter-note duration, <code>'q'</code>. On beat three, <code>'qr'</code> gives you a quarter rest. Its key, <code>'b/4'</code>, puts the rest on the staff.</p>
 <div data-example="native-notes"></div>
-<p>Remove the <code>r</code> from <code>'qr'</code> and count B on beat three and the chord on beat four. All three keys in that final object sound together, so the voice counts its quarter-note duration just once.</p>
-<h2>Leave space without printing a rest</h2>
-<p>A rest gives a performer a sign to read. An auxiliary voice, such as one used to align other material with a melody, may need to advance by a beat with nothing printed there. A <code>GhostNote</code> gives the formatter a duration for that empty position.</p>
+<p>Remove the <code>r</code> and you’ll see B on beat three. The chord still starts on beat four. All three pitches share a single duration, so the voice counts it once.</p>
+<h2>Leave a beat blank</h2>
+<p>Sometimes you need an extra voice to line things up with a melody. Use a <code>GhostNote</code> to advance that voice without printing anything.</p>
 <div data-example="ghosts"></div>
-<p>Find C, E, and G on the staff and count four quarter-note beats as you follow them. The ghost occupies beat two, so E begins on beat three. Deleting the ghost would move E earlier in the voice, whereas replacing it with a quarter rest would keep E on beat three and give the silence a visible sign.</p>`,
-    'In the first editor, change the final chord to a half note and remove the quarter rest. Count the remaining attacks to check that the chord now begins on beat three.',
+<p>Count through C, the empty beat, E, and G. Deleting the ghost would move E to beat two. Replacing it with a quarter rest would leave E on beat three and give the player a visible rest.</p>`,
+    'In the original measure, remove the third <code>StaveNote</code> and give the chord a half-note duration. Check that all three pitches now start on beat three.',
     ['modifiers', 'formatting'],
     ['repo:src/stavenote.ts', 'repo:src/voice.ts']
   ),
@@ -556,20 +579,21 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'modifiers',
     'api',
     'Accidentals, dots, and attachments',
-    'How accidentals and dots attach to individual noteheads.',
-    `<p>An accidental belongs beside a particular pitch, and an augmentation dot tells the performer to extend a particular note. In the native API you specify the pitch and time value when you construct the note, then attach the marks that the player should see. Doing this before formatting lets the formatter reserve space for the marks.</p>
-<h2>Spell F-sharp and print its sign</h2>
-<p>The first measure begins with a dotted F-sharp quarter note followed by a G eighth. Together they occupy two beats, leaving the last two beats for the A–C chord. Look for the sharp to the left of F and the dot to its right.</p>
+    'Put a sharp, flat, or dot beside the right notehead.',
+    `<p>Look at the first F below. There’s a sharp on its left and a dot on its right. Attach both before formatting so VexFlow can leave room for them.</p>
+<h2>Write F-sharp</h2>
+<p>The key <code>'f#/4'</code> gives you the pitch. <code>new VF.Accidental('#')</code> gives you the printed sign. The <code>0</code> in <code>addModifier()</code> selects the first pitch in the note.</p>
 <div data-example="native-modifiers"></div>
-<p>In the first note, <code>'f#/4'</code> specifies the pitch and <code>new VF.Accidental('#')</code> supplies the printed sharp. The zero in <code>addModifier()</code> selects the first head in the key array. The last note has two heads, so index zero refers to A and index one refers to C.</p>
-<h2>Allow room for a wider accidental</h2>
-<p>The next editor applies the selected accidental to each note so you can compare the signs at the same staff positions. Choose a double flat and look at the space it occupies to the left of each head. In a score of your own, also set the key spelling to match the accidental you intend the musician to read.</p>
+<p>Now look at the A–C chord. Index 0 picks A and index 1 picks C. That’s how you put a sign beside just one note in a chord.</p>
+<h2>Leave room for the sign</h2>
+<p>Try a double flat. How much space does it need to the left of each notehead? This example lets you compare shapes. In a score, make sure the pitch spelling matches the sign too.</p>
 <div data-example="accidentals"></div>
-<h2>Count the value of a dot</h2>
-<p>Return to the F-sharp example and find <code>duration: 'qd'</code>. That duration accounts for the extra half beat, while <code>Dot.buildAndAttach()</code> adds the visible dot. The next example uses EasyScore shorthand to write both parts together and shows what happens when you add a second dot.</p>
+<h2>Count the dots</h2>
+<p>Back on F-sharp, <code>duration: 'qd'</code> adds half a beat to the quarter note. <code>Dot.buildAndAttach()</code> draws the dot. G takes the last half beat before the chord.</p>
+<p>EasyScore shorthand handles both steps. Here’s what a second dot adds.</p>
 <div data-example="dots"></div>
-<p>Count the double-dotted E in sixteenths. The quarter is worth four, the first dot adds two, and the second adds one. The following sixteenth brings the pair to eight sixteenths, exactly two quarter-note beats.</p>`,
-    'Change c/5 to cb/5 in the final chord, <code>notes[2]</code>, and attach a flat to head index 1. The sign should sit beside the upper head, and the chord should still occupy beats three and four.',
+<p>Count the double-dotted E in sixteenths. The quarter gives you four, the first dot adds two, and the second adds one. The next sixteenth brings you to eight, or two full beats.</p>`,
+    "Change <code>c/5</code> to <code>cb/5</code> in the first example’s last chord. Add <code>notes[2].addModifier(new VF.Accidental('b'), 1)</code> before formatting. Look for the flat beside the upper note on beat three.",
     ['marks', 'grace-lesson'],
     ['repo:src/accidental.ts', 'repo:src/dot.ts']
   ),
@@ -577,17 +601,17 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'formatting',
     'api',
     'Format multiple voices',
-    'Aligning different rhythms on one staff or across a grand staff.',
-    `<p>When one musician plays half notes against another’s quarter notes, both should reach beat three at the same horizontal position. Each voice keeps its own sequence of notes and rests. Formatting the voices together gives the reader a common set of beat positions across the score.</p>
-<h2>Read two voices on one staff</h2>
-<p>The upper voice in this example plays C and D with upward stems. Below it, four quarter notes have downward stems so you can follow them as a separate line. Read the first two beats in the lower voice, then look straight up from the third note, B.</p>
+    'Line up notes that start together, even when the rhythms differ.',
+    `<p>Look at the B on beat three in the lower voice. Which note should go directly above it?</p>
+<h2>Format both voices together</h2>
+<p>Follow the upward stems from C to D, then the downward stems from G through A to B. D is the second upper note and B is the third lower note. Both start on beat three.</p>
 <div data-example="voices"></div>
-<p>B lines up with the upper D because both begin on beat three, as in <a href="#lesson/polyphony">Multiple voices and staves</a>. Follow <code>[upper, lower]</code> into <code>joinVoices()</code> and <code>formatToStave()</code>. The formatter reserves room for both lines before either voice draws its notes.</p>
-<h2>Align the two hands of a keyboard part</h2>
-<p>The second example puts each hand on a staff of its own. Both staves belong to one system, which lets the hands share beat positions. The brace tells the player to read the two staves together.</p>
+<p>Pass <code>[upper, lower]</code> to <code>joinVoices()</code> and <code>formatToStave()</code> before drawing either voice. That gives both lines the shared beat positions you saw in <a href="#lesson/polyphony">Multiple voices and staves</a>.</p>
+<h2>Line up the hands</h2>
+<p>On a keyboard, the two staves share a system. The brace tells the player to read them together.</p>
 <div data-example="grand-staff"></div>
-<p>Replace the lower line with <code>C3/q, G2, C3, G2</code>. The first and third bass notes now coincide with the two upper attacks. If two notes that should line up appear at different places, count the elapsed beats in each voice up to that point before changing the width or adding an offset.</p>`,
-    'In the first editor, replace the upper line with C5/w. Which lower note shares its attack, and what does the upper voice do during the other three beats?',
+<p>Change the bass line to <code>C3/q, G2, C3, G2</code>. Both Cs should line up with the treble notes. If notes drift apart, count the beats leading up to each one before you adjust the spacing.</p>`,
+    'In the first example, replace the upper melody with <code>C5/w</code>. Which lower note starts with C? How long does the player hold C after that?',
     ['spacing', 'measures'],
     ['repo:docs/score-layout.md']
   ),
@@ -595,17 +619,17 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'native-beaming',
     'api',
     'Generate beams automatically',
-    'Beam groups and their relationship to meter and tuplets.',
-    `<p>A beam groups stems so the reader can recognize a rhythm at a glance. Eight eighth notes can fill a measure of 4/4 in several readable groupings. When you generate beams in native code, you choose the grouping while the notes are being built and draw the beams once the formatter has positioned their stems.</p>
-<h2>Group eight eighth notes</h2>
-<p>The first example passes <code>new VF.Fraction(2, 8)</code> to <code>Beam.generateBeams()</code>. The fraction specifies how much musical time each group covers. Since every note here is an eighth, two notes fit under each of the four beams.</p>
+    'Group notes by duration and draw the beams after formatting.',
+    `<p>Eight eighth notes fill a bar of 4/4. Let’s show the four beats by giving each pair its own beam.</p>
+<h2>Choose the length of a group</h2>
+<p>Pass <code>new VF.Fraction(2, 8)</code> to <code>Beam.generateBeams()</code> in the <code>groups</code> array. Each beam now covers two eighth notes.</p>
 <div data-example="native-beams"></div>
-<p>Find the array that <code>generateBeams()</code> returns. These beams were created outside the factory, so the example draws them explicitly. By the time the loop calls <code>beam.draw()</code>, <code>factory.draw()</code> has laid out the voice and the endpoints of each beam are known.</p>
-<h2>Beam a group whose timing has changed</h2>
-<p>In the next example, seven eighth notes fit into the space of four ordinary eighths, or two quarter-note beats. The printed tuplet ratio explains the change in timing, while the beam makes the group easy to follow.</p>
+<p>Why is there a loop after <code>factory.draw()</code>? We created the beams directly, so we draw them ourselves. Once the factory has positioned the notes, each beam can find the tips of its stems.</p>
+<h2>Beam a tuplet</h2>
+<p>The 7:4 below means the seven eighth notes take the time of four ordinary eighths, or two beats. The beam shows which notes belong together.</p>
 <div data-example="beamed-tuplets"></div>
-<p>Both the tuplet and the beam receive the same notes. The tuplet is applied before those notes enter the 2/4 voice so that the voice counts their adjusted values. Changing the beam grouping affects how a player reads the passage. To change how long the group lasts, change the tuplet ratio and count the measure again.</p>`,
-    'Change the grouping fraction from 2/8 to 4/8 in the first editor. You should see two beams, with the fifth eighth note starting the second group.',
+<p>Give the tuplet and the beam the same notes. Apply the tuplet before adding them to the 2/4 voice so it counts their adjusted durations. Changing the beam alone leaves the timing intact.</p>`,
+    'Change the first grouping to <code>new VF.Fraction(4, 8)</code>. Look for two beams. The fifth note should start the second group.',
     ['beaming', 'tuplets-lesson'],
     ['repo:src/beam.ts', 'repo:src/tuplet.ts']
   ),
@@ -613,18 +637,19 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'signatures',
     'api',
     'Clefs, keys, and barlines',
-    'How clefs and signatures establish the meaning of a staff.',
-    `<p>A musician reads the signs at the beginning of a staff before interpreting its notes. The clef identifies pitches on the lines and spaces, the key signature supplies recurring sharps or flats, and the time signature gives the meter. VexFlow places these signs on the stave in front of the music, where their combined widths determine how much space remains for the voice.</p>
-<h2>Set the clef and key at the beginning</h2>
-<p>Try the treble and bass clefs in the first editor. The treble clef curls around the G line, and the dots of the bass clef surround the F line. When you construct pitched notes, give them the intended clef as well, so that the pitch in each key array goes onto the line the musician will read.</p>
+    'Set the clef, key, and meter at the start of a staff or partway through a phrase.',
+    `<p>Before you play the first note, you read the clef, key signature, and time signature. VexFlow needs their widths before it can fit the notes into the space that’s left.</p>
+<h2>Find G and F</h2>
+<p>Try treble and bass clefs. The treble clef curls around the G line. The two dots of the bass clef surround the F line. Give your notes the same clef you print so the pitches land on the right lines.</p>
 <div data-example="clefs"></div>
-<p>The second editor starts in D major. Its two sharps tell the reader to play F-sharp and C-sharp unless a later accidental says otherwise. Choose C major and look at the space immediately after the clef. The signature there takes up less room because it has no sharps or flats.</p>
+<h2>Change the key</h2>
+<p>D major starts with two sharps, F and C. Switch to C major and look at the space after the clef.</p>
 <div data-example="keys"></div>
-<h2>Introduce a change during the music</h2>
-<p>In the last editor, read the opening C in treble clef and continue past the barline. A small bass clef, a new key signature, and a 3/4 time signature now appear before F. These signs have a position in the sequence so they can take effect at a particular place without using a beat.</p>
+<h2>Change clef after a barline</h2>
+<p>Start on C and read past the barline. A small bass clef, a new key signature, and a 3/4 sign appear before F. They take up space without using a beat.</p>
 <div data-example="changes"></div>
-<p>Find <code>ClefNote</code> and the <code>clef: 'bass'</code> used to construct F. The first tells the musician what changed, and the second places F correctly under the new clef. This short demonstration uses a flexible voice. For a complete piece with a meter change, also give each measured voice the time it is meant to contain.</p>`,
-    'Choose <strong>Bb</strong> in the <strong>Key</strong> control and identify its two flats. Then find the first note in the inline example that the player reads in bass clef.',
+<p>Find <code>ClefNote</code> in the code. It shows the player the new clef. The <code>clef: 'bass'</code> on F puts the note in the right place. This example uses a flexible voice. In a measured score, set each voice’s meter too.</p>`,
+    'Choose <strong>Bb</strong> under <strong>Key</strong> and name the two flats. In the last example, which note do you read first in bass clef?',
     ['structure', 'polyphony'],
     ['repo:src/stave.ts', 'repo:src/keysignature.ts']
   ),
@@ -632,21 +657,21 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'marks',
     'api',
     'Articulations, ornaments, and dynamics',
-    'Signs for articulation, ornamentation, and loudness.',
-    `<p>A quarter note tells a musician when to play a pitch and how long it lasts, but the same note can be detached, accented, ornamented, or played softly. VexFlow represents these instructions according to how they relate to the music. An articulation or ornament belongs to a particular note, while a dynamic can have a position of its own in the measure.</p>
-<h2>Attach an articulation to its note</h2>
-<p>The small dot above each note in the first example means <em>staccato</em>, a detached attack. Compare its position with an augmentation dot, which sits beside the head and lengthens the note. Choose <code>below</code> in the position control and the staccato marks move to the other side of the staff.</p>
+    'Give a note an accent or a trill and tell the player how loud to play.',
+    `<p>Try playing four short notes, then play them again with an accent on each one. The pitches and rhythm can stay exactly the same.</p>
+<h2>Attach an articulation</h2>
+<p>The dots above these notes mean staccato. Move them below the staff and they still mean “play short.” A dot beside the notehead would lengthen it.</p>
 <div data-example="articulations"></div>
-<p>Each call to <code>addModifier()</code> attaches one articulation to its host note before formatting. Try the accent in the same editor. The instruction changes from separation to emphasis, but it still follows the same note if the score is laid out at a different width.</p>
-<h2>Indicate an ornament</h2>
-<p>A trill asks the performer to alternate the written note with a neighboring pitch. The editor attaches an <code>Ornament</code> to each principal note, which lets the written rhythm stay visible beneath the sign.</p>
+<p>Switch to an accent. <code>addModifier()</code> attaches the sign to its note before formatting, so they stay together when the width changes.</p>
+<h2>Add an ornament</h2>
+<p>A trill asks the player to alternate between the written note and a neighboring pitch. Each <code>Ornament</code> attaches to the note that gives it its duration.</p>
 <div data-example="ornaments"></div>
-<p>Choose a turn and compare its symbol with the trill. The player reads the figure from that symbol, so the voice can still count the underlying note at its original duration.</p>
-<h2>Put loudness directions on beats</h2>
-<p>The last example uses <code>TextDynamics</code> to draw the conventional music glyphs for six levels, from <em>pp</em> to <em>ff</em>. Each direction has a quarter-note duration in its own voice, placing successive signs a quarter note apart.</p>
+<p>Try a turn. The symbol changes, and the voice still counts the same rhythm.</p>
+<h2>Place a dynamic on a beat</h2>
+<p>What if the player needs to get louder halfway through a long note? Give the dynamics a voice of their own. Here each <code>TextDynamics</code> takes a quarter note, putting the six markings from <em>pp</em> to <em>ff</em> one beat apart.</p>
 <div data-example="dynamics"></div>
-<p>A separate voice is useful when a new dynamic occurs during a sustained pitch. You can give the direction the appropriate beat without dividing the held note. For a gradual change with a visible beginning and end, see the <a href="#lesson/spans">lesson on spanning marks</a>.</p>`,
-    'Select the accent (a>) and move it below the notes. Compare that change with switching from a trill to a turn in the next editor. What would the player do differently in each case?',
+<p>To show a gradual change, <a href="#lesson/spans">draw a hairpin</a> between two notes.</p>`,
+    'Choose the accent (<code>a&gt;</code>) and move it below the notes. Switch from a trill to a turn in the next example. Which edit changes how you play the note?',
     ['text', 'spans'],
     ['repo:src/articulation.ts', 'repo:src/ornament.ts', 'repo:src/textdynamics.ts']
   ),
@@ -654,21 +679,21 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'text',
     'api',
     'Lyrics, annotations, and chord symbols',
-    'Lyrics, chord names, and text with its own rhythm.',
-    `<p>A sung syllable needs to stay with its note, a chord name needs to identify where the harmony changes, and a rehearsal direction may fall between two attacks. Choosing the text object starts with deciding what the musician should read at that point in the score.</p>
-<h2>Fit words to a melody</h2>
-<p>The four words in this example form one verse. Each entry passed to <code>addVerse()</code> pairs a word with a note, so the layout can align the words with their attacks and give the line a common baseline. Look at the second note and the word “two” below it.</p>
+    'Fit lyrics to a melody, label a chord, or put a direction on its own beat.',
+    `<p>Does the text belong to a particular note? A lyric usually does. A direction like <em>poco a poco</em> might start while the singer is holding a note.</p>
+<h2>Set the words</h2>
+<p>Look for “two” under E. Each entry in <code>addVerse()</code> pairs a word with a note. The words share a baseline, and VexFlow uses their widths to make room for the verse.</p>
 <div data-example="annotations"></div>
-<p>Try a longer second word and watch its center relative to the head. The verse still follows the same four notes, but the space it needs depends on the widths of the actual words. For a single direction attached to a note, such as <em>dolce</em>, an <code>Annotation</code> lets you position the instruction without building a verse.</p>
-<h2>Build a chord symbol in reading order</h2>
-<p>Read the harmony above the two half notes. The first label takes its root from the control and adds a major seventh. The second starts with G and adds a seventh and a superscript flat ninth. Each <code>ChordSymbol</code> is a single attachment, even when its components sit at different heights.</p>
+<p>For a single instruction like <em>dolce</em>, attach an <code>Annotation</code> to the note.</p>
+<h2>Build a chord symbol</h2>
+<p>The first chord name combines a root with a major seventh. The next adds a seventh and a superscript flat ninth to G. Each <code>ChordSymbol</code> attaches as one object even when its parts sit at different heights.</p>
 <div data-example="chord-symbols"></div>
-<p>Change the first root and compare both symbols. Only the first chord name uses that control, and the pitches on the staff come from a separate note string. If the melody should also change under the new harmony, edit that string.</p>
-<h2>Give a direction its own beat</h2>
-<p>The last editor places “dolce poco a poco” in four timed <code>TextNote</code> objects. Each has a quarter-note duration, so “poco” first appears one beat after “dolce”. In a score with a melody, this kind of text voice can mark a beat on which the player is still holding a pitch.</p>
+<p>Change the first root. Only the first label changes. To change the melody too, edit the notes in the string.</p>
+<h2>Give each word a beat</h2>
+<p>Here four <code>TextNote</code> objects spell out “dolce poco a poco.” Each lasts a quarter note, so the first “poco” comes one beat after “dolce.”</p>
 <div data-example="text-notes"></div>
-<p>Use the text-line control to move the words vertically. Their beat positions stay the same because those come from the durations in the voice.</p>`,
-    'In <strong>Words</strong>, replace “two” with a longer word. Set <strong>Position</strong> to <strong>top</strong> and check that the second word still lines up with E.',
+<p>Move the text up or down with the line control. The words keep their places in time.</p>`,
+    'In <strong>Words</strong>, replace “two” with a longer word. Set <strong>Position</strong> to <strong>top</strong>. Does the new word still line up with E?',
     ['fonts-export', 'spans'],
     ['repo:docs/text-and-lyrics.md', 'repo:docs/chord-symbols.md']
   ),
@@ -676,21 +701,21 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'spans',
     'api',
     'Ties, slurs, and spanning marks',
-    'Musical endpoints for ties, slurs, and hairpins.',
-    `<p>A tie tells a player to continue a pitch, a slur groups notes into a phrase, and a hairpin indicates a change in loudness. All three extend between musical positions. Giving the mark its endpoint notes lets it follow those positions as the formatter adjusts the width of the measure.</p>
-<h2>Tie the pitches that continue</h2>
-<p>Each of the two half-note chords contains C and E. In the example as written, a tie connects each pitch to its counterpart, so the player holds both notes through beat three. <code>firstIndexes</code> and <code>lastIndexes</code> identify the heads in the two chords, counting from zero.</p>
+    'Choose the notes a tie, slur, or hairpin connects.',
+    `<p>Do you want the player to hold a pitch, play a phrase, or get louder? Each instruction needs a start and an end. Use notes as the endpoints so the mark follows the music when it moves.</p>
+<h2>Tie one pitch in a chord</h2>
+<p>Both chords contain C and E. With both ties in place, you hold both pitches through beat three.</p>
 <div data-example="ties"></div>
-<p>Set both arrays to <code>[0]</code>. The lower C now has the only tie. E still appears in the second chord, but the player gives it a new attack. In a chord whose other pitches change, check the index at each end of a tie independently.</p>
+<p>Set <code>firstIndexes</code> and <code>lastIndexes</code> to <code>[0]</code>. Hold C and play E again on beat three. Count from zero at each end of the tie, since a pitch can change places within a chord.</p>
 <h2>Slur a phrase</h2>
-<p>The next editor draws a <code>Curve</code> from C to G. The intervening D and E also belong to the phrase, so two endpoints are enough to describe the slur over all four notes. The pitches can change freely under it.</p>
+<p>A <code>Curve</code> from C to G covers D and E as well. Try changing its thickness and compare the middle with the tapered ends.</p>
 <div data-example="slurs"></div>
-<p>Use the thickness control to compare the body of the slur with its tapered ends. To shorten the phrase instead, change its destination from <code>notes[3]</code> to <code>notes[2]</code> and find the note that now falls outside the slur.</p>
-<h2>Mark a change in loudness</h2>
-<p>The hairpin below opens toward G for a crescendo. Switch the direction and read the same phrase as a diminuendo, with the volume decreasing toward the last note.</p>
+<p>To shorten the slur, change <code>notes[3]</code> to <code>notes[2]</code>. Which note now falls outside the phrase?</p>
+<h2>Draw a hairpin</h2>
+<p>The wedge opens toward G, asking you to get louder. Reverse it for a diminuendo and grow quieter as you approach G.</p>
 <div data-example="hairpins"></div>
-<p>Here the code draws the hairpin after the factory has drawn the notes, so the wedge can use their final positions. In a longer score a marking may continue onto the next row. A continuous span can use a fragment on each system while keeping its original musical endpoints.</p>`,
-    'In the first example, set both tie index arrays to <code>[1]</code> to tie only the upper E. On beat three, the player should sound C again while holding E through the change.',
+<p>We draw the hairpin after the factory draws the notes so it can use their final positions. A long mark can have a piece on each system and still describe one change in volume.</p>`,
+    'Set both tie arrays to <code>[1]</code>. You should now hold E and play C again on beat three.',
     ['measures', 'tab'],
     ['repo:src/stavetie.ts', 'repo:src/curve.ts']
   ),
@@ -698,20 +723,20 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'grace-lesson',
     'api',
     'Grace notes and unusual heads',
-    'Grace groups and notehead shapes in standard notation and tablature.',
-    `<p>A grace note is a small note leading into a principal note. The engraver needs room for the lead-in even when the principal note already has its full duration in the voice. Representing the small notes as a group attached to their destination gives the formatter both the pitches to draw and the place they belong.</p>
-<h2>Attach a lead-in to its destination</h2>
-<p>The first editor begins with small D and E heads before a full-size C. The two small notes form a <code>GraceNoteGroup</code>, and the first of the four ordinary quarter notes receives that group with <code>addModifier()</code>.</p>
+    'Add a lead-in to a note on a staff or in tablature.',
+    `<p>How do you squeeze two small notes in before beat one when the measure is already full? Attach them to the note they lead into.</p>
+<h2>Group the grace notes</h2>
+<p>Find the small D and E before C. We put both in a <code>GraceNoteGroup</code> and call <code>addModifier()</code> on C. The formatter leaves space for the pair, and the voice counts four quarter notes.</p>
 <div data-example="grace"></div>
-<p>Toggle the slash and compare the small stems, then trace the slur to the principal C. If a different note should receive the lead-in, change which full-size note receives the group. To change what the musician plays on the way there, edit the pitches inside the group.</p>
-<h2>Select a different head shape</h2>
-<p>A special head on a full-size note can indicate a sound or playing technique. In the next editor, compare the diamond form with a cross. The head suffix controls the shape, while the pitch and duration continue to set its vertical position and rhythmic value.</p>
+<p>Toggle the slash and follow the slur to C. To change the lead-in, edit the pitches in the group. To move the pair, attach it to another note.</p>
+<h2>Change a notehead</h2>
+<p>A different shape can tell the player which sound to make. Switch from a diamond to a cross. The suffix sets the shape, so the pitch and rhythm stay the same.</p>
 <div data-example="noteheads"></div>
-<h2>Write the lead-in as a fret</h2>
-<p>In tablature the player reads a fret and string where a staff reader would see a pitch. The final editor puts a small fret 2 before fret 3 on the second string. A grace group still connects the small note to the principal attack.</p>
+<h2>Write a grace note in tab</h2>
+<p>Find the small 2 before fret 3 on the second string. Here a grace group connects two fret numbers.</p>
 <div data-example="grace-tab"></div>
-<p>Change the fret in <code>graceTabNote()</code> from 2 to 1. The approach to fret 3 changes, while the four full-size fret numbers still give the main rhythm of the measure.</p>`,
-    'Move the grace group from notes[0] to notes[1] in the first example. Count the four principal notes. The small D and E should now lead into the full-sized E on beat two.',
+<p>Change the fret in <code>graceTabNote()</code> from 2 to 1. You should still see four full-size numbers in the measure.</p>`,
+    'In the first example, move the group from <code>notes[0]</code> to <code>notes[1]</code>. The small D and E should now lead into the full-size E on beat two.',
     ['tab', 'modifiers'],
     ['repo:src/gracenote.ts', 'repo:src/gracenotegroup.ts']
   ),
@@ -719,29 +744,30 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'tab',
     'api',
     'Tablature and string techniques',
-    'Fretted positions, connected notes, bends, and independent guitar voices.',
-    `<p>Tablature tells a guitarist where to play a note. The line identifies a string and the number gives its fret, but those two pieces of information alone cannot tell the player whether to pick, slide, bend, or hammer on. The examples begin with positions on one string, then combine them into passages written in both tablature and staff notation.</p>
-<p>For complete passages with staff notation and tab, jump to the <a href="#lesson/tab/rasgueado-golpe">rasgueado</a>, <a href="#lesson/tab/bossa-anticipation">bossa nova anticipation</a> or <a href="#lesson/tab/string-mute-bend">Drop D bend</a>.</p>
-<h2>Place frets on a string</h2>
-<p>The first bar contains frets 3, 5, 7, and 8 on string 2. Each <code>TabNote</code> gets a duration and a <code>positions</code> array. To write a chord, supply several string-and-fret positions in the same array so they share one attack.</p>
+    'Write guitar fingerings and show how to move from one note to the next.',
+    `<p>A fret number tells you where to put your finger. How do you tell the guitarist to slide to the next fret or sound it with a hammer-on?</p>
+<p>Start with a single string below, or jump to a <a href="#lesson/tab/rasgueado-golpe">rasgueado</a>, a <a href="#lesson/tab/bossa-anticipation">bossa nova rhythm</a>, or a <a href="#lesson/tab/string-mute-bend">Drop D bend</a> to read the tab alongside standard notation.</p>
+<h2>Put a note on a string</h2>
+<p>Find frets 3, 5, 7, and 8 on string 2. Each <code>TabNote</code> has a duration and a <code>positions</code> array. For a chord, give it several string and fret pairs.</p>
 <div data-example="tablature"></div>
-<p>Change the string control and follow the four fret numbers to their new line. In the next example, a <code>TabSlide</code> joins the first two positions. Its diagonal line tells the player to travel from fret 3 to fret 5 along the string.</p>
+<p>Move the numbers to another string. Then look at the next example, where a <code>TabSlide</code> draws a diagonal line from fret 3 to fret 5.</p>
 <div data-example="tab-slides"></div>
-<p>A hammer-on uses the fretting hand to sound the higher note. The following editor draws a <code>TabTie</code> and labels it H. The endpoint indices specify the position in each tab chord that the curve should meet. For a pull-off, use P and make the destination fret lower than the starting fret.</p>
+<h2>Hammer on or pull off</h2>
+<p>A hammer-on sounds the higher note with the fretting hand. Draw a <code>TabTie</code> and label it H. The indices at each end pick the strings to connect within a chord.</p>
 <div data-example="tab-ties"></div>
-<h2>Bend and release a note</h2>
-<p>The bend in this example starts at fret 3. The rising arrow labeled “Full” calls for a whole-step bend, and the downward part asks the guitarist to release it. Both stages belong to the same fretted attack.</p>
+<p>For a pull-off, put P over the curve and finish on a lower fret.</p>
+<h2>Bend and release</h2>
+<p>At fret 3, follow the arrow up a whole step to “Full” and back down. Look for <code>UP</code> and <code>DOWN</code> in the <code>Bend</code>. Both movements belong to the same note.</p>
 <div data-example="bends"></div>
-<p>Look for the successive <code>UP</code> and <code>DOWN</code> entries in the <code>Bend</code> attached to the note. Their order describes what happens while the player holds that position.</p>
-<h2>Read a technique in both staff notation and tab</h2>
-<p>The flamenco example gives each strum a finger and a direction. Pick the stroke labeled <em>golpe</em> and find it on both staves. The legend explains the arrow convention so a player can distinguish the direction of a strum from the finger that performs it.</p>
+<h2>Read the staff and tab together</h2>
+<p>The flamenco part tells you which finger to use for each strum. Check the arrow directions in the legend and find the tap marked <em>golpe</em> on both staves.</p>
 <div data-example="rasgueado-golpe"></div>
-<p>In the bossa nova example, the upper chord starts just before the barline and is tied into the next bar. Follow its three tied heads while the bass changes underneath. Separate voices let a guitarist read the sustained chord and the fresh bass attack at the same point in musical time.</p>
+<p>In the bossa nova rhythm, play the upper chord just before the barline. Follow the three ties into the next bar. Separate voices let you hold that chord while the bass changes underneath.</p>
 <div data-example="bossa-anticipation"></div>
-<p>The last passage is in Drop D. The palm-mute marking applies to string 6 while the higher notes can ring. In the second bar a two-semitone bend on string 3 has separate times for reaching the raised pitch, holding it, and completing the release.</p>
+<p>In Drop D, mute string 6 with your palm and let the upper notes ring. In the next bar, bend string 3 up two semitones.</p>
 <div data-example="string-mute-bend"></div>
-<p>Read the fractions in <code>rise</code>, <code>hold</code>, and <code>release</code> as positions within the bent note. The example reaches its peak halfway through the quarter note, holds it until three quarters of the way through, and returns to the starting pitch by the end.</p>`,
-    'In <a href="#lesson/tab/tab-ties">Hammer-ons &amp; pull-offs</a>, choose P and change the opening frets to 5 and 3. Check that the curve joins those two frets on one string and the label agrees with the descending motion.',
+<p>Read <code>rise</code>, <code>hold</code>, and <code>release</code> as positions within the quarter note. Reach the top halfway through, hold until the three-quarter mark, then release by the end.</p>`,
+    'In <a href="#lesson/tab/tab-ties">the tab tie example</a>, choose P and change the first two frets to 5 and 3. Check that the curve stays on one string and the label matches the downward motion.',
     ['structure', 'spans'],
     ['repo:src/tabnote.ts', 'repo:src/tabstave.ts']
   ),
@@ -749,17 +775,17 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'instrument-signs',
     'tutorial',
     'Write a harp part',
-    'Pedal diagrams and pedal changes in a harp part.',
-    `<p>A concert harp has one pedal for each letter name, and moving a pedal changes the setting of that letter across the instrument’s octaves. A diagram at the beginning of a passage gives the harpist the complete setup. During the passage, short instructions naming only the pedals that move let the player prepare the next pitches without rereading the full diagram.</p>
-<h2>Set the seven pedals</h2>
-<p>The divider in a harp diagram separates the pedals worked by the left foot, D C B, from those worked by the right, E F G A. Each tick has three possible heights corresponding to flat, natural, and sharp from top to bottom. In the first diagram, locate F as the second pedal to the right of the divider.</p>
+    'Show the starting pedal positions and mark changes as the harpist plays.',
+    `<p>A concert harp has one pedal for each letter name. Move the F pedal and every F changes with it, across all octaves.</p>
+<h2>Read the pedal diagram</h2>
+<p>The left foot controls D, C, B and the right foot controls E, F, G, A. Each tick has three positions, from top to bottom, for flat, natural, and sharp. Find F, two places to the right of the divider.</p>
 <div data-example="harp-setting"></div>
-<p>Change F from <code>'sharp'</code> to <code>'flat'</code> in <code>setting</code> and watch its tick move above the rail. There is no F in this bar, but the player still benefits from knowing its starting position. The melody and the pedal setup describe different aspects of the part.</p>
-<h2>Mark the pedals that move</h2>
-<p>All seven pedals start at natural in the second study. During the rest on beat two, the harpist prepares B-flat and F-sharp, using one pedal on each side of the divider. On beat three the note is A. Its pedal request repeats F-sharp, so no new pedal label prints. The final note calls for F to return to natural.</p>
+<p>In <code>setting</code>, change F from <code>'sharp'</code> to <code>'flat'</code>. Its tick moves above the rail. Even though there’s no F in this measure, the harpist now knows where to set the pedal.</p>
+<h2>Show only the changes</h2>
+<p>Start with all seven pedals at natural. During the rest on beat two, the player sets B-flat and F-sharp. Why is there no new label under A on beat three?</p>
 <div data-example="harp-changes"></div>
-<p>Follow the three calls to <code>apply()</code> on the same <code>HarpPedalChanges</code> object. Because it remembers the position reached at the rest, it can omit a repeated instruction on beat three and show just the necessary change at the end. When preparing a longer passage, apply the changes in musical order from a known starting setup.</p>`,
-    'Add G-sharp to the final pedal change and read the two letters beneath the last note. In what order will the harpist see the two changes?',
+<p>The three calls to <code>apply()</code> use the same <code>HarpPedalChanges</code> object. It remembers that F is already sharp, so the next instruction appears only when F returns to natural. Start from a known setting and apply changes in musical order.</p>`,
+    "Add <code>G: 'sharp'</code> to the last pedal change. In what order do the two instructions appear below the last note?",
     ['modifiers', 'native-notes-lesson'],
     ['repo:docs/score-layout.md', 'repo:docs/text-and-lyrics.md']
   ),
@@ -767,17 +793,18 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'early-notation',
     'api',
     'White mensural and Kievan notation',
-    'Note values in white mensural notation and pitch forms in Kievan notation.',
-    `<p>When transcribing a historical source, you need to know what a sign means in that source before choosing an object to draw it. In the white mensural example the written forms distinguish long note values. In the Kievan example, notes with the same duration can have different forms according to their positions on the staff.</p>
-<h2>Count a mensural passage</h2>
-<p>The first editor uses a binary reading in which a <em>maxima</em> lasts four breves and a <em>longa</em> lasts two. Read the three notes from left to right as a maxima, a longa, and a breve. Together they occupy seven breves.</p>
+    'Count long mensural values and follow a melody under a Kievan clef.',
+    `<p>What does a change of note shape tell you? In the first passage it tells you how long to hold the note. In the second, the shape changes as the melody moves between lines and spaces.</p>
+<h2>Count in breves</h2>
+<p>Read the three notes as a maxima, a longa, and a breve. In this binary reading, they last four, two, and one breve respectively. That’s seven breves in all.</p>
 <div data-example="mensural-values"></div>
-<p>In the code, <code>whiteMensural: true</code> selects the written forms. Each breve lasts two whole notes in this reading, which accounts for the <code>14/1</code> given to the voice. Change <code>mensural-semicircle</code> to <code>mensural-circle-dot</code> to compare two printed signs. When a different mensuration changes the interpretation of the note values in your source, supply the corresponding durations as part of the transcription.</p>
-<h2>Read pitches under a Kievan clef</h2>
-<p>The tse-fa-ut clef places middle C on the middle line. Starting there, the next example climbs through D and E to F, then returns to C. Every event in this phrase takes a half note, which makes it easier to see how the written form varies with pitch.</p>
+<p>Each breve lasts two whole notes here, which explains the <code>14/1</code> in the voice. Set <code>whiteMensural: true</code> for the written forms.</p>
+<p>Try <code>mensural-circle-dot</code> in place of <code>mensural-semicircle</code> to compare the signs. When transcribing a source, check how its mensuration affects the durations and supply those values too.</p>
+<h2>Find middle C</h2>
+<p>The tse-fa-ut clef puts middle C on the middle line. Follow the melody up to F and back to C. Every note lasts a half note.</p>
 <div data-example="kievan-pitches"></div>
-<p>Compare the first C with the D beside it. One is on a line and the other in a space. <code>KievanNote</code> takes a pitch and duration and chooses the corresponding form, so you can edit the melody without selecting a new glyph by hand each time a note moves.</p>`,
-    'Change the second Kievan pitch from d/4 to e/4. Compare it with the E that follows, then count the half notes to check whether the edit changed the length of the phrase.',
+<p>Compare C on the line with D in the space. <code>KievanNote</code> uses the pitch and duration to choose the form for you.</p>`,
+    'Change <code>d/4</code> to <code>e/4</code>. Compare its shape with the E that follows. Did the length of the phrase change?',
     ['native-notes-lesson', 'meter'],
     ['repo:docs/white-mensural.md', 'repo:docs/kievan-notation.md']
   ),
@@ -785,21 +812,21 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'structure',
     'api',
     'Repeats and score structure',
-    'Repeat barlines, alternate endings, and jumps in a score.',
-    `<p>Repeat marks tell musicians how to travel through a piece whose playing order differs from its printed order. A pair of repeat barlines encloses the passage, a numbered bracket can give each pass a different ending, and a sign such as a coda identifies a destination elsewhere in the piece.</p>
-<h2>Enclose the passage to repeat</h2>
-<p>Read the bar between its two sets of repeat dots. The dots face inward toward the music they enclose. In the code, the beginning and ending barlines are properties of the stave, so they can mark either boundary without consuming time in the voice.</p>
+    'Show which measures to repeat and which ending to take.',
+    `<p>A player can read the same line twice and take a different ending each time. Let’s mark the passage, then give each pass a number.</p>
+<h2>Mark the repeat</h2>
+<p>The dots face the music you play twice. Both barlines belong to the staff, so neither takes time from the voice.</p>
 <div data-example="barlines"></div>
-<p>In <strong>End barline</strong>, choose <code>DOUBLE</code> as the ending and compare it with <code>REPEAT_END</code>. A double bar can separate sections of music. The inward-facing dots on the ending repeat give the additional instruction to go back.</p>
-<h2>Put a number over an ending</h2>
-<p>A <em>volta</em> is the bracket that tells a player which ending to take. The next example places a complete bracket over one measure. On the first pass the player would take an ending labeled “1.” and on the second pass look for the one labeled “2.”</p>
+<p>Under <strong>End barline</strong>, compare <code>DOUBLE</code> with <code>REPEAT_END</code>. Both can end a section. Which one sends you back?</p>
+<h2>Number the endings</h2>
+<p>The bracket above an ending is called a <strong>volta</strong>. Play the measures under “1.” the first time through. On the next pass, skip to “2.”</p>
 <div data-example="volta"></div>
-<p>Set <strong>Ending label</strong> to “2.” for the second pass, then locate <code>setVoltaType()</code> on the stave. In a score with two different endings, each set of ending measures needs its own bracket and label. Changing the label in this editor lets you inspect the printed direction while keeping the same example measure.</p>
-<h2>Give a jump a destination</h2>
-<p>The last editor uses <code>setRepetitionType()</code> to place a sign or written direction on a stave. Compare the coda at the right with the segno at the left, then choose <code>DS_AL_FINE</code> under <strong>Instruction</strong>. A musician reading that instruction returns to the segno and continues to the mark labeled Fine.</p>
+<p>Set <strong>Ending label</strong> to “2.” and find <code>setVoltaType()</code> in the code. This changes the label on one measure. In a full score, give each ending its own bracket.</p>
+<h2>Send the player back to a sign</h2>
+<p><code>setRepetitionType()</code> places a sign or direction on the staff. Compare the coda on the right with the segno on the left.</p>
 <div data-example="repetition"></div>
-<p>When laying out a complete part, check the destination as well as the instruction that sends the player there. If your application plays the score, it also needs to follow the corresponding measure order during playback.</p>`,
-    'In <a href="#lesson/structure/barlines">Barlines &amp; repeats</a>, switch from REPEAT_END to DOUBLE and identify which dots disappear. Which ending sends the player back?',
+<p>Choose <code>DS_AL_FINE</code> under <strong>Instruction</strong>. Go back to the segno and play until <em>Fine</em>. Check that both destinations are marked in your score. If your app also plays the music, it needs to follow that order.</p>`,
+    'In <a href="#lesson/structure/barlines">the first example</a>, switch from <code>REPEAT_END</code> to <code>DOUBLE</code>. Which dots disappear? Which end still marks the start of a repeat?',
     ['measures', 'spacing'],
     ['repo:docs/sheets-and-themes.md']
   ),
@@ -807,16 +834,16 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'spacing',
     'api',
     'Engraving and proportional spacing',
-    'Engraved spacing and a fixed horizontal scale for musical time.',
-    `<p>A printed part needs enough room for each symbol to be read comfortably. A score aligned with a recording may also need a direct correspondence between elapsed beats and distance on the screen. VexFlow offers ordinary engraving for the first case and proportional spacing when your application needs a fixed number of pixels per quarter note.</p>
-<h2>Compare the same rhythm in two layouts</h2>
-<p>The first four upper notes are sixteenths, so they share a single quarter-note beat. In the upper row the formatter considers the space the notation needs. In the lower row the vertical lines mark quarter-note intervals, and the four sixteenth-note attacks divide the first interval evenly.</p>
+    'Compare a printed layout with a score that follows a recording.',
+    `<p>Suppose a cursor moves across a score at a steady speed while a recording plays at a steady tempo. How far should the cursor travel in one beat?</p>
+<h2>Compare the two rows</h2>
+<p>The top row leaves enough room to read each symbol. The bottom row gives every quarter note the same width. Look for the four sixteenths that divide the first beat into equal steps.</p>
 <div data-example="proportional-spacing"></div>
-<p>Choose two voices and follow the lower quarter notes along the grid. The voices have different numbers of attacks, but they share a horizontal position whenever their attacks coincide. Increasing <strong>Pixels per quarter</strong> spreads the beat guides farther apart without changing the rhythm.</p>
-<h2>Size the surface for the time scale</h2>
-<p>The second system receives <code>mode: 'proportional'</code> and <code>pixelsPerQuarter</code>. At 140 pixels per quarter note, four beats take 560 pixels from the first attack to the end of the measure. The stave also needs room for its opening signs and margins.</p>
-<p>The example therefore formats the systems before it reads their widths and resizes the context. When presenting a long passage at a fixed scale, use the formatted width to size the drawing and give the reader a way to scroll if the panel is narrower.</p>`,
-    'At 140 pixels per quarter, predict the distance between the first two sixteenth-note attacks in the lower row. Check them against the beat guides, then change the scale to 160. The first interval grows from 35 to 40 score pixels. The preview scales these distances to fit its panel.',
+<p>Choose two voices. The lower quarter notes fall on the grid lines. Raise <strong>Pixels per quarter</strong> and watch both voices spread out together.</p>
+<h2>Calculate the width</h2>
+<p>The second system uses <code>mode: 'proportional'</code> and <code>pixelsPerQuarter</code>. At 140 pixels per quarter, four beats need 560 pixels. You’ll also need room for the clef, other opening signs, and margins.</p>
+<p>Format the systems before reading their widths and resizing the drawing surface. For a long score at a fixed scale, let the reader scroll when the music is wider than the window.</p>`,
+    'How far apart are the first two sixteenths at 140 pixels per quarter? Try 160. The interval grows from 35 to 40 pixels in the score. The preview scales the drawing to fit.',
     ['formatting', 'styles-lesson'],
     ['repo:docs/proportional-spacing.md']
   ),
@@ -824,17 +851,18 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'styles-lesson',
     'api',
     'Style, retain, and redraw',
-    'Highlighting a note and changing the ink of a retained score.',
-    `<p>An application might highlight a note for a student while letting them choose the color of the whole score. Those colors belong at different levels. A note can carry its own style, while the shared foreground supplies the ink for elements that use the score default.</p>
-<h2>Select the note to highlight</h2>
-<p>The four quarter notes are C, E, G, and C. In the first editor, <code>notes[params.index]</code> selects one object in that sequence. Because the index starts at zero, index one selects E. Its <code>setStyle()</code> call supplies both a fill and a stroke color.</p>
+    'Highlight one note and keep it highlighted when you recolor the score.',
+    `<p>Imagine a student following a melody one note at a time. You can give the current note its own color and let the student choose a color for the rest of the music.</p>
+<h2>Pick a note</h2>
+<p>The melody goes C, E, G, C. In <code>notes[params.index]</code>, the count starts at zero, so 1 picks E. We use <code>setStyle()</code> to give the note a fill and a stroke.</p>
 <div data-example="styles"></div>
-<p>Move the control to index two and look for the highlight on G. The melody uses the same pitches and durations as before, so the change is visible without any change in musical time.</p>
-<h2>Draw a retained score again</h2>
-<p>The next example assigns an explicit color to the second note before drawing with <code>retain: true</code>. This keeps the score objects available for another pass. The code clears the drawing context, chooses a shared foreground, and then draws those same objects again.</p>
+<p>Move the index to 2. The highlight should move to G.</p>
+<h2>Draw the same score again</h2>
+<p>In the next example, E has its own color. Drawing with <code>retain: true</code> keeps the score objects available for another pass.</p>
 <div data-example="redraw"></div>
-<p>Follow the color set on <code>notes[1]</code> through the second draw. The other notes use the new shared ink, while E keeps its explicit style. A color change can reuse the existing positions. If you change something that affects measurements, such as the available width or text size, reformat before drawing the new layout.</p>`,
-    'Set both color values on score.setStyle() to blue in the redraw example. The clef and three notes should change. The second note, E, keeps its own color.',
+<p>Follow <code>notes[1]</code> through the second draw. We clear the context, change the shared foreground, and draw the same objects again. E keeps its own style.</p>
+<p>A color change can reuse the layout. If you change the width or text size, format the music again before drawing.</p>`,
+    'Set both colors in <code>score.setStyle()</code> to blue. Check the clef and the four notes. Only E should keep its original color.',
     ['fonts-export', 'measures'],
     ['repo:docs/sheets-and-themes.md']
   ),
@@ -842,19 +870,19 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'fonts-export',
     'api',
     'Fonts, SVG export, and Node',
-    'Music fonts, portable SVG files, and rendering in Node.',
-    `<p>A clef and a lyric are both measured before they are drawn. VexFlow uses a music font for the clef and a text font for the words. Loading the intended faces before formatting gives the score its correct spacing on screen. When you export an illustration, the reader also needs access to the shapes that you used to draw it.</p>
-<h2>Compare the faces on a working score</h2>
-<p>Open <strong>Score settings and downloads</strong> for the first example and switch the music font from Bravura to Petaluma. The four notes keep the same pitches and durations. Compare the outlines of the treble clef and the open spaces inside it to see the difference between the faces.</p>
+    'Choose fonts, save a score, and render music in Node.',
+    `<p>VexFlow measures a clef with a music font and a lyric with a text font. Load both before you format the score so the spacing matches what the reader sees.</p>
+<h2>Try a different font</h2>
+<p>Open <strong>Score settings and downloads</strong> and change <strong>Music font</strong> from Bravura to Petaluma. Compare the curves and open spaces in the treble clef.</p>
 <div data-example="first-notes"></div>
-<p>Now try the font control in the verse example and look at the words as well as the clef. Each word is anchored to a note, and the width of the rendered text affects how much room it needs alongside its neighbors.</p>
+<p>Try the same change here. Look at the words too. Each stays with its note, and its width determines how much room the verse needs.</p>
 <div data-example="annotations"></div>
-<h2>Save an illustration or a runnable example</h2>
-<p><strong>Save SVG</strong> downloads the current drawing with the selected fonts embedded. Open that file in a separate tab and check a word and a music glyph against the preview. To share an example that somebody can edit and run, use <strong>Save HTML</strong> under <strong>Copy or download this example</strong>. That file carries the edited code and the environment that draws it.</p>
-<p>A publishing system that requires glyph outlines can pass matching parsed fonts to <code>SVGContext.toSVG()</code>. The portable SVG reference below shows how to produce paths for that workflow.</p>
-<h2>Set up fonts in Node</h2>
-<p>A Node process needs a drawing environment of its own. For example, jsdom can supply the document, and node-canvas can provide text measurement. Register the music and text font files with node-canvas before formatting, including any bold or italic faces used in the piece. Follow the <a href="repo:docs/jsdom.md">Node font registration example</a> to load each face.</p>`,
-    'Choose Petaluma in the lyric example and use Save SVG. Open the file in its own tab and compare the clef, noteheads, and placement of the four words with the editor preview.',
+<h2>Save the music</h2>
+<p>Choose <strong>Save SVG</strong> for a drawing with the fonts embedded. Open it in a new tab and compare it with the preview. If your publisher needs outlines, pass the matching parsed fonts to <code>SVGContext.toSVG()</code>. The portable SVG reference below shows how.</p>
+<p>To share code someone else can run, open <strong>Copy or download this example</strong> and choose <strong>Save HTML</strong>. The page includes your edits and the setup needed to draw them.</p>
+<h2>Render in Node</h2>
+<p>In Node, you can use jsdom for the document and node-canvas for text measurements. Register the music and text fonts with node-canvas before formatting. Include any bold and italic faces your score uses. See the <a href="repo:docs/jsdom.md">font registration example</a>.</p>`,
+    'Choose Petaluma for the verse and save the SVG. Open it separately and check the clef, noteheads, and all four words against the preview.',
     ['troubleshooting', 'playground'],
     ['repo:docs/portable-svg.md', 'repo:docs/jsdom.md', 'repo:tests/node/svg-export-tests.mjs']
   ),
@@ -862,19 +890,27 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'troubleshooting',
     'api',
     'Troubleshooting and further reading',
-    'Diagnosing missing notes, timing errors, and layout problems.',
-    `<p>Start with what appeared on the page. If the clef and staff lines are visible, the renderer already has a working surface. If a note is on the wrong line, its pitch and clef are better places to look than the drawing width. Reducing the score to one affected measure makes it easier to follow the problem from the input to the drawing.</p>
-<h2>Trace a drawing problem</h2>
-<table><thead><tr><th>What you see</th><th>What to check</th></tr></thead><tbody><tr><td>The page is blank</td><td>Check the script request and the renderer’s destination element in the <a href="#lesson/setup">installation guide</a>. Try an empty stave before adding the voice.</td></tr><tr><td>A clef appears but the notes are missing</td><td>Follow the voice into the formatter and the draw call. Both need to use the intended stave.</td></tr><tr><td>Bass notes appear on the wrong lines</td><td>Check the clef used when constructing the notes as well as the clef printed on the stave.</td></tr><tr><td>Symbols are missing or text spacing changes after loading</td><td>Check that the intended music and text fonts loaded before formatting. For an exported SVG, check which fonts travel with the file.</td></tr><tr><td>Notes are crowded or the score is clipped</td><td>Attach modifiers before formatting, then compare the formatted dimensions with the size of the drawing surface.</td></tr><tr><td>Old notes remain after an edit</td><td>Clear the drawing context before redrawing. Check whether both your code and the factory draw the same object.</td></tr><tr><td>A constructor or method is undefined</td><td>Compare the installed release with the version in the guide header. Current browser examples use the global VexFlow, while older examples may refer to Vex.Flow.</td></tr></tbody></table>
-<h2>Distinguish a spelling error from a timing error</h2>
-<p>Applications that accept EasyScore strings can call <code>parseNotation()</code> before constructing native notes. The example reports a problem in the second entry of <code>'C4/q, invalid'</code>. Its output identifies the affected characters, while a separately drawn whole note shows that the renderer works.</p>
+    'Find out why a score is blank, a measure won’t fit, or a note looks wrong.',
+    `<p>Start with one measure that shows the problem. If you can see a clef, you already know the renderer can draw. If a bass note is on the wrong line, start with its pitch and clef.</p>
+<h2>What do you see?</h2>
+<table><thead><tr><th>Problem</th><th>What to check</th></tr></thead><tbody>
+<tr><td>Blank page</td><td>Check the script path and destination element against the <a href="#lesson/setup">installation guide</a>. Try drawing an empty staff.</td></tr>
+<tr><td>Staff and clef, but no notes</td><td>Pass the voice to the formatter and draw it on the same staff.</td></tr>
+<tr><td>Bass notes in the wrong places</td><td>Check the clef on the notes as well as the one on the staff.</td></tr>
+<tr><td>Missing symbols or shifting text</td><td>Load the music and text fonts before formatting. For SVG, check which fonts the file includes.</td></tr>
+<tr><td>Crowded or clipped music</td><td>Attach marks before formatting. Compare the resulting width and height with the drawing surface.</td></tr>
+<tr><td>Old notes after an edit</td><td>Clear the context before redrawing. Check whether you and the factory both draw the same notes.</td></tr>
+<tr><td>Unknown constructor or method</td><td>Compare your version with the guide header. Older examples may use <code>Vex.Flow</code> where the current browser bundle uses <code>VexFlow</code>.</td></tr>
+</tbody></table>
+<h2>Is it the spelling or the rhythm?</h2>
+<p>Try <code>parseNotation()</code> on <code>'C4/q, invalid'</code>. The output points to the second entry. We draw a separate whole note so you can see the renderer working.</p>
 <div data-output data-example="parse-diagnostics"></div>
-<p>Replace <code>invalid</code> with <code>D4/q</code>. The output changes to <code>[]</code> because both notes are valid, although two quarter notes would still leave two beats empty in a strict 4/4 voice. If the parser accepts your music but the voice reports a timing error, count the durations, including dots and rests. Apply tuplets before adding their notes to a voice so the voice counts their adjusted values.</p>
-
-<h2>Compare with a working score</h2>
-<p>The <a href="https://vexflow.com/tests/">visual test gallery</a> includes examples of individual signs, unusual rhythms, and combinations of voices. Find a score with the same feature and compare when it creates, attaches, formats, and draws the objects. The source references under each lesson give you the names and options used in that implementation.</p>
-<p>If you need help, share the smallest example that still shows the problem in a <a href="https://github.com/vexflow/vexflow/discussions">GitHub discussion</a>. Include the VexFlow version, browser or Node version, font, and what you expected the musician to see.</p>`,
-    'Repair the invalid phrase in the editor, then try a spelling error of your own. Compare the reported source range with the characters you changed and confirm that correcting them clears the diagnostic.',
+<p>Replace <code>invalid</code> with <code>D4/q</code>. An empty array <code>[]</code> means the parser can read both notes. A strict 4/4 voice still needs two more beats.</p>
+<p>If the voice reports a timing error, count the dots and rests too. Apply tuplets before you add their notes to the voice so it counts the adjusted durations.</p>
+<h2>Find a working example</h2>
+<p>Look for the same feature in the <a href="https://vexflow.com/tests/">visual test gallery</a>. Compare the order in which the example creates, attaches, formats, and draws the notes. Each lesson also links to its sources.</p>
+<p>For help, post the smallest example that shows the problem in <a href="https://github.com/vexflow/vexflow/discussions">GitHub Discussions</a>. Include your VexFlow version, browser or Node version, font, and what you expected to see.</p>`,
+    'With the second note fixed, introduce a spelling mistake in the first note. Does the reported range point to the characters you changed? Fix the note and check that the output clears.',
     ['setup', 'playground'],
     [
       'https://vexflow.github.io/vexflow-examples/guides/tutorial/',
@@ -888,8 +924,9 @@ const voice = score.voice(score.notes('C5/h, G5/q'), { time: '3/4' });`
     'Notation playground',
     '',
     `<details><summary>Using the editor</summary>
-<p>Edit the JavaScript and choose <strong>Run</strong> to redraw the score. Enable <strong>Run as you type</strong> for live updates. Example controls change the values in <code>params</code>.</p>
-<p>This browser keeps edits when local storage is available. <strong>Reset</strong> restores the original code and controls. In <strong>Score settings and downloads</strong>, save SVG for the drawing, JS for the current code and parameters, or HTML for a runnable page with VexFlow and its fonts.</p></details>`,
+<p>Pick an example, edit the JavaScript, and choose <strong>Run</strong>. To see each change as you make it, turn on <strong>Run as you type</strong>. The controls above the editor set the values in <code>params</code>.</p>
+<p>Your browser remembers edits when local storage is available. Choose <strong>Reset</strong> to restore the original code and controls.</p>
+<p>Open <strong>Score settings and downloads</strong> to save the drawing as an SVG. Under <strong>Copy or download this example</strong>, choose <strong>Save JS</strong> for the code and settings or <strong>Save HTML</strong> for a page you can run with VexFlow and its fonts included.</p></details>`,
     '',
     ['welcome', 'troubleshooting']
   ),

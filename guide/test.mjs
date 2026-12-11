@@ -499,7 +499,7 @@ throw new Error('Superseded error');`);
     );
     await rendered('tab navigation');
     await page.goBack();
-    await page.waitForFunction(() => document.querySelector('#title').textContent === 'Make your first score');
+    await page.waitForFunction(() => document.querySelector('#title').textContent === 'Your first score');
     for (const fragment of ['unknown/not-found', '%E0%A4%A']) {
       await page.goto(origin + '/guide/#' + fragment);
       await page.waitForSelector('.start-reading', { visible: true });

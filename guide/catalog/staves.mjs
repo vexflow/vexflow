@@ -33,7 +33,7 @@ factory.draw();`,
     'stave',
     'Staff lines',
     group,
-    'Change the number and spacing of lines, from a percussion staff to a conventional stave.',
+    'Change the number of lines and the space between them. Try one line for percussion and five for a melody.',
     'Stave',
     `${setup}
 // Change the line count for percussion, or the gap to give each line more room.
@@ -171,7 +171,7 @@ factory.draw();`,
     'repetition',
     'Repeat instructions',
     group,
-    'Coda, segno, and textual repeat instructions guide the reader through a score.',
+    'Use a segno, a coda, or a written direction to tell the player where to go next.',
     'Repetition',
     staff(
       "score.notes('C5/q, E5, G5, C6')",
@@ -200,7 +200,7 @@ factory.draw();`,
     'changes',
     'Changes within a measure',
     group,
-    'Insert a clef, key, or meter change into a sequence of tickables.',
+    'Change the clef, key, or meter in the middle of a line of music.',
     'ClefNote KeySigNote TimeSigNote BarNote',
     `${setup}
 // Put the clef before the lower F and construct that note with its new bass clef.
@@ -218,7 +218,7 @@ factory.draw();`
     'multirests',
     'Multi-measure rests',
     group,
-    'Render multi-measure rests as a bar or rest symbols.',
+    'Show several bars of silence with one long rest or a group of rest symbols.',
     'MultiMeasureRest',
     `${setup}
 const stave = factory.Stave({ x: 35, y: 65, width: width - 70 }).addClef('treble');

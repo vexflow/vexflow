@@ -28,7 +28,7 @@ factory.draw();`,
     'chord-symbols',
     'Chord symbols',
     group,
-    'Build harmonic labels from text, accidentals, and superscripts.',
+    'Build a chord name from a root, a suffix, and a flat ninth.',
     'ChordSymbol',
     staff(
       "score.notes('C5/h, G4')",
@@ -42,7 +42,7 @@ notes[1].addModifier(factory.ChordSymbol().addText('G').addGlyphOrText('7').addG
     'chord-kerning',
     'Chord kerning',
     group,
-    'Compare default spacing with opt-in font-specific kerning and stacked scripts.',
+    'Compare the gaps between letters and numbers in the two rows of chord symbols.',
     'ChordSymbol',
     `${setup}
 // The two rows use identical notes and chord content. Only the kerning mode changes.
@@ -91,7 +91,7 @@ if (params.bounds === 'yes') {
     'dynamics',
     'Dynamics',
     group,
-    'From pianissimo to fortissimo, draw music-font dynamic marks.',
+    'Follow the markings from very soft (pp) to very loud (ff).',
     'TextDynamics',
     `${setup}
 // Give each dynamic a beat so the voice can space the markings from softest to loudest.
@@ -104,7 +104,7 @@ factory.draw();`
     'text-notes',
     'Text notes',
     group,
-    'Place rhythmically aligned text alongside music.',
+    'Give each word its own beat in a voice.',
     'TextNote',
     `${setup}
 // Each word takes a quarter note of time, even though it has no notehead.
@@ -170,7 +170,7 @@ new VF.StaveHairpin({ firstNote: notes[0], lastNote: notes[3] }, params.directio
     'octaves',
     'Octave brackets',
     group,
-    'An octave instruction spans a passage without changing its written pitches.',
+    'Ask the player to go up one or two octaves without moving the notes on the staff.',
     'TextBracket',
     staff(
       "score.notes('C5/q, E5, G5, C6')",
