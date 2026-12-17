@@ -1,5 +1,6 @@
 // Guitar performance data and its written signs on paired notation and tablature.
-import type { NotationIdentity } from './note';
+import type { FontInfo } from './font';
+import type { NotationIdentity, Note } from './note';
 import { RuntimeError } from './util';
 
 /** One right-hand action. Direction follows the physical order of strings for either arrow convention. */
@@ -12,6 +13,24 @@ export interface GuitarStroke {
   arrows?: 'strings' | 'hand';
 }
 
+/** A stopped string and the point lightly touched one octave above it. Both frets are capo-relative. */
+export interface ArtificialHarmonic {
+  string: number;
+  fret: number;
+  touch: number;
+}
+
+/** One arm motion applies to every ringing string of this instrument, including already bent strings. */
+export interface TremoloArmGesture {
+  instrument: string;
+  /** Signed deviation from the string's current pitch, in semitones. */
+  semitones: number;
+  /** Phase endpoints are exact fractions of the host attack, measured from its onset. */
+  dip: readonly [number, number];
+  hold?: readonly [number, number];
+  release?: readonly [number, number];
+}
+
 /** Endpoints are exact fractions of this attack's duration, measured from its onset. */
 export interface TimedStringBend {
   string: number;
@@ -21,6 +40,9 @@ export interface TimedStringBend {
   release?: readonly [number, number];
   /** Optional written amount, e.g. “½”. Defaults to full, ½ or an explicit semitone count. */
   label?: string;
+  labelFont?: FontInfo;
+  /** Draw the contour on a pitched head too. Omit in paired scores to draw it on TAB alone. */
+  drawOnStaff?: boolean;
 }
 
 /** A string tie carries the target between two adjacent events. Rise belongs to the first event, and
@@ -32,6 +54,23 @@ export interface TiedBend {
   hold: readonly [number, number];
   release: readonly [number, number];
   label?: string;
+  labelFont?: FontInfo;
+}
+
+/** Resolve an unambiguous physical string on a pitched chord, independent of its written pitch order. */
+export function stringHeadIndex(note: Note, string: number): number {
+  const tuning = note.notation.filter((entry) => entry.kind === 'tuning');
+  const positions = tuning.filter((entry) => entry.id === 'string-' + string);
+  const index = positions[0]?.index;
+  if (
+    positions.length !== 1 ||
+    index === undefined ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= note.getKeys().length
+  )
+    return -1;
+  return tuning.some((entry) => entry !== positions[0] && entry.index === index) ? -1 : index;
 }
 
 /** Normalize the written amount independently of the bend's horizontal length. */
@@ -52,9 +91,33 @@ function checkPhases(ends: readonly (readonly [number, number])[]): void {
       end[0] > end[1] ||
       BigInt(end[0]) * BigInt(previous[1]) <= BigInt(previous[0]) * BigInt(end[1])
     )
-      throw new RuntimeError('BadArguments', 'Bend endpoints must increase within the written duration.');
+      throw new RuntimeError('BadArguments', 'Gesture endpoints must increase within the written duration.');
     previous = end;
   }
+}
+
+/** Validate both frets together. An open string or any other touch interval needs a different notation. */
+export function copyHarmonic(harmonic: ArtificialHarmonic): ArtificialHarmonic {
+  const { string, fret, touch } = harmonic;
+  if (
+    !Number.isSafeInteger(string) ||
+    string < 1 ||
+    !Number.isSafeInteger(fret) ||
+    fret < 1 ||
+    !Number.isSafeInteger(touch) ||
+    touch !== fret + 12
+  )
+    throw new RuntimeError('BadArguments', 'Touch the stopped string twelve frets above its fretted position.');
+  return { string, fret, touch };
+}
+
+/** Arm offsets are signed. They have their own track so a finger bend keeps its positive amount. */
+export function copyTremoloArm(arm: TremoloArmGesture): TremoloArmGesture {
+  const { instrument, semitones, dip, hold, release } = arm;
+  if (typeof instrument !== 'string' || !instrument.trim() || !Number.isFinite(semitones) || semitones === 0)
+    throw new RuntimeError('BadArguments', 'A tremolo arm needs an instrument and a nonzero semitone offset.');
+  checkPhases([dip, ...(hold !== undefined ? [hold] : []), ...(release !== undefined ? [release] : [])]);
+  return { instrument, semitones, dip: [...dip], hold: hold && [...hold], release: release && [...release] };
 }
 
 /** Check the clocks of the initial attack and tied continuation independently. */
@@ -63,7 +126,13 @@ export function copyTiedBend(bend: TiedBend): TiedBend {
     throw new RuntimeError('BadArguments', 'A tied bend needs a positive semitone amount.');
   checkPhases([bend.rise]);
   checkPhases([bend.hold, bend.release]);
-  return { ...bend, rise: [...bend.rise], hold: [...bend.hold], release: [...bend.release] };
+  return {
+    ...bend,
+    ...(bend.labelFont && { labelFont: { ...bend.labelFont } }),
+    rise: [...bend.rise],
+    hold: [...bend.hold],
+    release: [...bend.release],
+  };
 }
 
 /** Validate the performed order before constructing a modifier or changing a note. */
@@ -73,6 +142,7 @@ export function copyBend(bend: TimedStringBend): TimedStringBend {
   checkPhases([bend.rise, ...(bend.hold ? [bend.hold] : []), ...(bend.release ? [bend.release] : [])]);
   return {
     ...bend,
+    ...(bend.labelFont && { labelFont: { ...bend.labelFont } }),
     rise: [...bend.rise],
     hold: bend.hold && [...bend.hold],
     release: bend.release && [...bend.release],

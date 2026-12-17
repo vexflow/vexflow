@@ -1,6 +1,14 @@
 // Instrument mappings resolve named musical events into ordinary VF5 note descriptions.
 import { Fraction } from './fraction';
-import { copyBend, GuitarStroke, strokeIdentity, TimedStringBend } from './guitargesture';
+import {
+  copyBend,
+  copyHarmonic,
+  copyTremoloArm,
+  GuitarStroke,
+  strokeIdentity,
+  TimedStringBend,
+  TremoloArmGesture,
+} from './guitargesture';
 import { NotationIdentity } from './note';
 import { StaveNoteStruct } from './stavenote';
 import { Tables } from './tables';
@@ -60,6 +68,13 @@ export class PercussionMap {
   }
 }
 
+/** The optional touch point produces an artificial octave harmonic on a stopped string. */
+export interface FrettedPosition {
+  str: number;
+  fret: number;
+  touch?: number;
+}
+
 /** Paired notation uses written open-string pitches and fret numbers relative to the capo. */
 export class FrettedInstrument {
   private readonly tuning: Tuning;
@@ -73,10 +88,7 @@ export class FrettedInstrument {
   }
 
   /** Expand an ordered rasgueado into ordinary paired attacks. Offsets are exact whole-note fractions from its start. */
-  rasgueado(
-    positions: readonly { str: number; fret: number }[],
-    strokes: readonly (GuitarStroke & { duration: string })[]
-  ) {
+  rasgueado(positions: readonly FrettedPosition[], strokes: readonly (GuitarStroke & { duration: string })[]) {
     if (!strokes.length) throw new RuntimeError('BadArguments', 'A rasgueado needs at least one stroke.');
     const clock = new Fraction(0, 1);
     return strokes.map(({ duration, ...stroke }) => {
@@ -90,7 +102,7 @@ export class FrettedInstrument {
   }
 
   /** Attach a bend envelope to one played string. Both views retain its semantics and TAB draws the contour. */
-  bentAttack(positions: readonly { str: number; fret: number }[], duration: string, spec: TimedStringBend) {
+  bentAttack(positions: readonly FrettedPosition[], duration: string, spec: TimedStringBend) {
     const event = this.attack(positions, duration);
     const bend = copyBend(spec);
     const index = positions.findIndex((p) => p.str === bend.string);
@@ -109,16 +121,34 @@ export class FrettedInstrument {
     return { note: { ...event.note, notation }, tab: { ...event.tab, notation } };
   }
 
+  /** Append this identity to the host event's notation without creating another attack. */
+  tremoloArm(spec: TremoloArmGesture): NotationIdentity {
+    const tremoloArm = copyTremoloArm(spec);
+    const { instrument, semitones, dip, hold, release } = tremoloArm;
+    const label =
+      instrument +
+      ', tremolo arm ' +
+      (semitones > 0 ? 'up ' : 'down ') +
+      Math.abs(semitones) +
+      (Math.abs(semitones) === 1 ? ' semitone by ' : ' semitones by ') +
+      dip.join('/') +
+      (hold ? ', hold to ' + hold.join('/') : '') +
+      (release ? ', return by ' + release.join('/') : '');
+    return { kind: 'technique', id: 'tremolo-arm', label, tremoloArm };
+  }
+
   /** Build independent standard and tab descriptions for the same attack. */
   attack(
-    positions: readonly ({ str: number; fret: number } | { str: number; fret: 'X'; displayKey: string })[],
+    positions: readonly (FrettedPosition | { str: number; fret: 'X'; displayKey: string })[],
     duration: string
   ): { note: StaveNoteStruct; tab: TabNoteStruct } {
     if (!positions.length || new Set(positions.map((p) => p.str)).size !== positions.length)
       throw new RuntimeError('BadArguments', 'A fretted attack needs distinct strings.');
-    const keys = positions.map((position) => {
+    const harmonics: NotationIdentity[] = [];
+    const keys = positions.map((position, index) => {
       const { str, fret } = position;
       if (fret === 'X') {
+        if ('touch' in position) throw new RuntimeError('BadArguments', 'A muted strike cannot be a harmonic.');
         this.tuning.getValueForString(str);
         if (!Number.isSafeInteger(str) || !position.displayKey || !/^[a-g][bn#]*\/\d+$/i.test(position.displayKey))
           throw new RuntimeError('BadArguments', 'A dead string needs a written display pitch.');
@@ -126,7 +156,18 @@ export class FrettedInstrument {
       }
       if (!Number.isSafeInteger(str) || !Number.isSafeInteger(fret) || fret < 0)
         throw new RuntimeError('BadArguments', 'Invalid string or fret.');
-      return this.tuning.getNoteForFret(fret, str, this.capo);
+      const stopped = this.tuning.getNoteForFret(fret, str, this.capo);
+      if (position.touch === undefined) return stopped;
+      const harmonic = copyHarmonic({ string: str, fret, touch: position.touch });
+      harmonics.push({
+        kind: 'technique',
+        id: 'artificial-harmonic',
+        index,
+        harmonic,
+        label: 'Artificial harmonic on string ' + str + ', fret ' + fret + ', touch ' + harmonic.touch,
+      });
+      // An octave touch sounds exactly one octave above the stopped pitch in any tuning.
+      return this.tuning.getNoteForFret(harmonic.touch, str, this.capo);
     });
     const notation: NotationIdentity[] = positions.map(({ str, fret }, index) => ({
       kind: fret === 'X' ? 'unpitched' : 'tuning',
@@ -135,6 +176,7 @@ export class FrettedInstrument {
         fret === 'X' ? 'Muted strike on string ' + str : 'String ' + str + ', fret ' + fret + ', capo ' + this.capo,
       index,
     }));
+    notation.push(...harmonics);
     return {
       note: { keys, duration, notation },
       tab: { positions: positions.map(({ str, fret }) => ({ str, fret })), duration, notation },

@@ -1,9 +1,11 @@
 // Copyright (c) 2023-present VexFlow contributors: https://github.com/vexflow/vexflow/graphs/contributors
 // MIT License
-// Tablature bend phrases, including nested bends on the strings of a chord.
+// Finger bends on individual strings, with shared engraving geometry for the amount and contour.
 
+import { BoundingBox } from './boundingbox';
 import { Element, ElementStyle } from './element';
-import { bendAmount, copyBend, TimedStringBend } from './guitargesture';
+import { FontInfo } from './font';
+import { bendAmount, copyBend, stringHeadIndex, TimedStringBend } from './guitargesture';
 import { Metrics } from './metrics';
 import { Modifier } from './modifier';
 import { ModifierContextState } from './modifiercontext';
@@ -77,12 +79,15 @@ export class Bend extends Modifier {
     const timing = copyBend(spec);
     const bend = new Bend([{ type: Bend.UP, text: bendAmount(timing) }]);
     bend.timing = timing;
-    bend.updateWidth();
+    if (timing.labelFont) bend.setFont(timing.labelFont);
+    else bend.updateWidth();
     return bend;
   }
 
   protected tap: string;
   protected phrase: BendPhrase[];
+  /** Keep the author's fixed widths separate from those derived from the active font. */
+  private readonly labels: { text: Element; autoWidth: boolean }[];
 
   protected styleLine: ElementStyle = Metrics.getStyle('Bend.line');
 
@@ -142,9 +147,20 @@ export class Bend extends Modifier {
       releaseWidth: 8,
     };
 
-    this.phrase = phrase;
+    this.phrase = phrase.map((phase) => ({ ...phase }));
+    this.labels = phrase.map(({ text, width }) => ({
+      text: new Element(Category.Bend).setText(text),
+      autoWidth: width === undefined,
+    }));
 
     this.updateWidth();
+  }
+
+  /** Invalidate spacing as well as the painted face, including changes through setFontSize(). */
+  override setFont(font?: string | FontInfo, size?: string | number, weight?: string | number, style?: string): this {
+    super.setFont(font, size, weight, style);
+    for (const label of this.labels) label.text.setFont(this.fontInfo);
+    return this.updateWidth();
   }
 
   /** Set horizontal shift in pixels. */
@@ -160,33 +176,35 @@ export class Bend extends Modifier {
   }
 
   getTextHeight(): number {
-    const element = new Element(Category.Bend);
-    element.setText(this.phrase[0].text);
-    return element.getHeight();
+    return Math.max(0, ...this.labels.map((label) => label.text.getHeight()));
+  }
+
+  /** Keep the arrow on the exact rise fraction. Reserve overhangs outside the clock, including late peaks. */
+  private timedSpacing(timing: TimedStringBend) {
+    const width = this.labels[0].text.getWidth();
+    const extent = Math.max(48, width + 18);
+    const offset = (extent * timing.rise[0]) / timing.rise[1];
+    const inset = Math.max(0, width / 2 + 2 - offset);
+    const overhang = Math.max(0, offset + width / 2 + 6 - extent);
+    return { extent, inset, width: inset + extent + overhang };
   }
 
   /** Recalculate width. */
   protected updateWidth(): this {
-    const measureText = (text: string) => {
-      const element = new Element(Category.Bend);
-      element.setText(text);
-      return element.getWidth();
-    };
-
     if (this.timing) {
-      this.setWidth(this.xShift + Math.max(48, measureText(bendAmount(this.timing)) + 18));
+      this.setWidth(this.xShift + this.timedSpacing(this.timing).width);
       return this;
     }
 
     let totalWidth = 0;
     for (let i = 0; i < this.phrase.length; ++i) {
       const bend = this.phrase[i];
-      if (bend.width !== undefined) {
+      if (!this.labels[i].autoWidth && bend.width !== undefined) {
         totalWidth += bend.width;
       } else {
         const additionalWidth = bend.type === Bend.UP ? this.renderOptions.bendWidth : this.renderOptions.releaseWidth;
 
-        bend.width = Math.max(additionalWidth, measureText(bend.text)) + 3;
+        bend.width = Math.max(additionalWidth, this.labels[i].text.getWidth()) + 3;
         bend.drawWidth = bend.width / 2;
         totalWidth += bend.width;
       }
@@ -196,26 +214,72 @@ export class Bend extends Modifier {
     return this;
   }
 
-  /** Draw the bend on the rendering context. */
-  override draw(): void {
-    const ctx = this.checkContext();
+  /** Place the upper edge above the selected chord, including an up-stem on a pitched stave. */
+  private placement() {
     const note = this.checkAttachedNote();
     const index = this.checkIndex();
-    if (this.timing && (!isTabNote(note) || note.getPositions()[index]?.str !== this.timing.string))
-      throw new RuntimeError('BadArguments', 'Attach the timed bend to its authored TAB string.');
-    this.setRendered();
-
+    if (
+      this.timing &&
+      (isTabNote(note)
+        ? note.getPositions()[index]?.str !== this.timing.string
+        : !this.timing.drawOnStaff || stringHeadIndex(note, this.timing.string) !== index)
+    )
+      throw new RuntimeError('BadArguments', 'Attach the timed bend to its authored string.');
     const start = note.getModifierStartXY(Modifier.Position.RIGHT, index);
     start.x += 3;
     start.y += 0.5;
-    const xShift = this.xShift;
-
     const stave = note.checkStave();
     const spacing = stave.getSpacingBetweenLines();
-    const lowestY = note.getYs().reduce((a, b) => (a < b ? a : b));
-    // this.textLine is relative to top string in the group.
-    const bendHeight = start.y - ((this.textLine + 1) * spacing + start.y - lowestY) + 3;
-    const annotationY = start.y - ((this.textLine + 1) * spacing + start.y - lowestY) - 1;
+    let top = Math.min(...note.getYs());
+    if (!isTabNote(note)) {
+      top = Math.min(top, stave.getYForLine(0));
+      if (note.hasStem()) top = Math.min(top, note.getStemExtents().topY);
+    }
+    const annotationY = top - (this.textLine + 1) * spacing - 1;
+    const bendHeight = annotationY + 4;
+    return { start, annotationY, bendHeight };
+  }
+
+  /** Resolve each phase once against the same measured extent for layout and drawing. */
+  private phasePositions(startX: number, timing: TimedStringBend) {
+    const { extent, inset } = this.timedSpacing(timing);
+    const left = startX + this.xShift + inset;
+    const phaseX = ([n, d]: readonly [number, number]) => left + (extent * n) / d;
+    const peak = phaseX(timing.rise);
+    const held = timing.hold ? phaseX(timing.hold) : peak;
+    const end = timing.release ? phaseX(timing.release) : undefined;
+    return { left, peak, held, end };
+  }
+
+  /** Measured amount for a timed bend. Available after formatting, before either backend draws. */
+  getLabelBounds(): BoundingBox | undefined {
+    if (!this.timing) return undefined;
+    const { start, annotationY } = this.placement();
+    const { peak } = this.phasePositions(start.x, this.timing);
+    const label = this.labels[0].text;
+    return label.getTextInk(peak - label.getWidth() / 2, annotationY);
+  }
+
+  /** Keep the contour and amount separate so adjoining technique labels can use the space beside the peak. */
+  getTimedInkParts(): BoundingBox[] {
+    if (!this.timing) return [];
+    const { start, bendHeight } = this.placement();
+    const { left, peak, held, end } = this.phasePositions(start.x, this.timing);
+    const padding = (this.styleLine.lineWidth ?? 1) / 2;
+    const minX = Math.min(left, peak - 4) - padding;
+    const maxX = Math.max((end ?? peak) + 4, held) + padding;
+    return [
+      new BoundingBox(minX, bendHeight - padding, maxX - minX, start.y - bendHeight + 2 * padding),
+      this.getLabelBounds()!,
+    ];
+  }
+
+  /** Draw the bend on the rendering context. */
+  override draw(): void {
+    const ctx = this.checkContext();
+    const { start, annotationY, bendHeight } = this.placement();
+    this.setRendered();
+    const xShift = this.xShift;
 
     const renderBend = (x: number, y: number, width: number, height: number) => {
       const cpX = x + width;
@@ -255,23 +319,18 @@ export class Bend extends Modifier {
     };
 
     if (this.timing) {
-      const { rise, hold, release } = this.timing;
-      const left = start.x + xShift;
-      const extent = this.getWidth() - xShift;
-      const phaseX = ([n, d]: readonly [number, number]) => left + (extent * n) / d;
-      const peak = phaseX(rise);
+      const { left, peak, held, end } = this.phasePositions(start.x, this.timing);
       renderBend(left, start.y, peak - left, bendHeight);
       renderArrowHead(peak, bendHeight, 1);
-      renderText(peak, bendAmount(this.timing));
-      const held = hold ? phaseX(hold) : peak;
-      if (hold) {
+      const label = this.labels[0].text;
+      label.renderText(ctx, peak - label.getWidth() / 2, annotationY);
+      if (this.timing.hold) {
         ctx.beginPath();
         ctx.moveTo(peak, bendHeight);
         ctx.lineTo(held, bendHeight);
         ctx.stroke();
       }
-      if (release) {
-        const end = phaseX(release);
+      if (end !== undefined) {
         renderRelease(held, start.y, end - held, bendHeight);
         renderArrowHead(end, start.y, -1);
       }
@@ -282,7 +341,7 @@ export class Bend extends Modifier {
     let lastBendDrawWidth = 0;
     let lastDrawnWidth = 0;
     if (this.tap?.length) {
-      const tapStart = note.getModifierStartXY(Modifier.Position.CENTER, index);
+      const tapStart = this.checkAttachedNote().getModifierStartXY(Modifier.Position.CENTER, this.checkIndex());
       renderText(tapStart.x, this.tap);
     }
 

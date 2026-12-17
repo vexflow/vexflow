@@ -94,6 +94,7 @@ import { TickContext } from './tickcontext';
 import { TimeSignature } from './timesignature';
 import { TimeSigNote } from './timesignote';
 import { Tremolo } from './tremolo';
+import { TremoloArm } from './tremoloarm';
 import { Tuning } from './tuning';
 import { Tuplet } from './tuplet';
 import { RuntimeError } from './util';
@@ -212,6 +213,7 @@ export class VexFlow {
   static TimeSignature = TimeSignature;
   static TimeSigNote = TimeSigNote;
   static Tremolo = Tremolo;
+  static TremoloArm = TremoloArm;
   static Tuning = Tuning;
   static Tuplet = Tuplet;
   static Vibrato = Vibrato;

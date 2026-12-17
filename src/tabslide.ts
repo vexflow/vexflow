@@ -1,9 +1,9 @@
 // Copyright (c) 2023-present VexFlow contributors: https://github.com/vexflow/vexflow/graphs/contributors
 // MIT License
 //
-// This class implements varies types of ties between contiguous notes. The
-// ties include: regular ties, hammer ons, pull offs, and slides.
+// Indexed tablature slides use the same measured label placement as hammer-ons and pull-offs.
 
+import { BoundingBox } from './boundingbox';
 import { TieNotes } from './stavetie';
 import { TabNote } from './tabnote';
 import { TabTie } from './tabtie';
@@ -42,7 +42,7 @@ export class TabSlide extends TabTie {
    * @param notes.firstNote the starting note of the slide
    * @param notes.lastNote the ending note of the slide
    * @param notes.firstIndexes specifies which string + fret positions of the TabNote are used in this slide. zero indexed.
-   * @param notes.lastIndexes currently unused. we assume it's the same as firstIndexes.
+   * @param notes.lastIndexes selects the arrival fret, which can have a different index in the destination chord.
    *
    * @param direction TabSlide.SLIDE_UP or TabSlide.SLIDE_DOWN
    */
@@ -50,29 +50,33 @@ export class TabSlide extends TabTie {
     super(notes, 'sl.');
 
     // Determine the direction automatically if it is not provided.
-    if (!direction) {
-      let firstFret = (notes.firstNote as TabNote).getPositions()[0].fret;
-      if (typeof firstFret === 'string') {
-        firstFret = parseInt(firstFret, 10);
-      }
-      let lastFret = (notes.lastNote as TabNote).getPositions()[0].fret;
-      if (typeof lastFret === 'string') {
-        lastFret = parseInt(lastFret, 10);
-      }
-
-      // If either of the frets are 'X', parseInt() above will return NaN.
-      // Choose TabSlide.SLIDE_UP by default.
-      if (isNaN(firstFret) || isNaN(lastFret)) {
-        direction = TabSlide.SLIDE_UP;
-      } else {
-        direction = firstFret > lastFret ? TabSlide.SLIDE_DOWN : TabSlide.SLIDE_UP;
-      }
+    if (!direction && notes.firstNote && notes.lastNote) {
+      const first = (notes.firstNote as TabNote).getPositions()[notes.firstIndexes![0]].fret;
+      const last = (notes.lastNote as TabNote).getPositions()[notes.lastIndexes![0]].fret;
+      direction = parseInt(String(first), 10) > parseInt(String(last), 10) ? TabSlide.SLIDE_DOWN : TabSlide.SLIDE_UP;
     }
 
-    this.direction = direction;
+    this.direction = direction ?? TabSlide.SLIDE_UP;
     this.renderOptions.cp1 = 11;
     this.renderOptions.cp2 = 14;
     this.renderOptions.yShift = 0.5;
+  }
+
+  /** A slide is a straight six-pixel diagonal across its string. Include the stroke at each endpoint. */
+  override getRibbonBounds(): BoundingBox {
+    this.synchronizeIndexes();
+    const first = this.getFirstX(),
+      last = this.getLastX();
+    const ys = this.getFirstYs();
+    const centers = this.notes.firstIndexes!.map((index) => ys[index] + this.renderOptions.yShift);
+    const padding = (this.style?.lineWidth ?? 1) / 2;
+    const top = Math.min(...centers) - 3 - padding;
+    return new BoundingBox(
+      Math.min(first, last) - padding,
+      top,
+      Math.abs(last - first) + 2 * padding,
+      Math.max(...centers) + 3 + padding - top
+    );
   }
 
   /**

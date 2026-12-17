@@ -6,7 +6,15 @@ import { Beam } from './beam';
 import { BoundingBox } from './boundingbox';
 import { Fraction } from './fraction';
 import { Glyphs } from './glyphs';
-import { copyBend, GuitarStroke, TimedStringBend } from './guitargesture';
+import {
+  ArtificialHarmonic,
+  copyBend,
+  copyHarmonic,
+  copyTremoloArm,
+  GuitarStroke,
+  TimedStringBend,
+  TremoloArmGesture,
+} from './guitargesture';
 import { Metrics } from './metrics';
 import { Modifier } from './modifier';
 import { drawDot, RenderContext } from './rendercontext';
@@ -75,6 +83,10 @@ export interface NotationIdentity {
   /** Physical guitar actions survive reflow, navigation and publication metadata. */
   stroke?: GuitarStroke;
   bend?: TimedStringBend;
+  harmonic?: ArtificialHarmonic;
+  tremoloArm?: TremoloArmGesture;
+  /** Set false to omit the guitar cue in one visual projection while retaining the reading data. */
+  display?: boolean;
   /** Head or string position in the source chord, counted from zero. */
   index?: number;
 }
@@ -347,6 +359,8 @@ export abstract class Note extends Tickable {
       ...entry,
       ...(entry.stroke && { stroke: { ...entry.stroke } }),
       ...(entry.bend && { bend: copyBend(entry.bend) }),
+      ...(entry.harmonic && { harmonic: copyHarmonic(entry.harmonic) }),
+      ...(entry.tremoloArm && { tremoloArm: copyTremoloArm(entry.tremoloArm) }),
     }));
 
     /** Parses `noteStruct` and get note properties. */

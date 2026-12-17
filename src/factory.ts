@@ -1016,6 +1016,10 @@ export class Factory {
       this.voices.forEach((v) => {
         if (!hidden.has(v)) v.setContext(ctx).drawWithStyle();
       });
+      // Rebuild label placement after formatting, including retained scores that changed width.
+      TabTie.layoutLabels(
+        this.renderQ.filter((e): e is TabTie => e instanceof TabTie && !hidden.has(e) && !e.isRendered())
+      );
       this.renderQ.forEach((e) => {
         if (!hidden.has(e) && !e.isRendered()) e.setContext(ctx).drawWithStyle();
       });
