@@ -702,13 +702,17 @@ To mark an editorial slur opening, use `halfDashed: true` in the options for `fa
 
 To flare a crescendo or diminuendo, set `options: { flared: true }` on `score.make.hairpin()`, or set `flared: true` on the entry in `continuous.spans`. The arms stay narrow near the closed tip and widen toward the loud end. A continuous hairpin keeps that profile across system breaks.
 
-For a hairpin that grows from silence, pass `{ id: 'swell', kind: 'crescendo', from: 'a', to: 'b', niente: true }` in `continuous.spans`. A crescendo carries the circle on its opening fragment. A diminuendo carries it on its final fragment.
+For a hairpin that grows from silence, pass `{ id: 'swell', kind: 'crescendo', from: 'a', to: 'b', niente: true }` in `continuous.spans`. A crescendo carries the circle on its opening fragment. A diminuendo carries it on its final fragment. Two ordered TAB attacks on one staff can anchor either wedge, with or without stems. Use `side: 'above'` to move the wedge above the staff.
 
 For tab, use `{ id: 'hold', kind: 'tie', from: 'a', to: 'b', string: 2 }` to sustain a fret on the second string of the same staff. Both chords must play that fret on that string, in any position order. You can also select a position with a zero-based `fromHead` or `toHead`. With no selector, the tie starts at the first position of the opening chord.
 
 For a ligado from fret 2 to fret 4 on the same string, use `{ id: 'ligado', kind: 'slur', from: 'first', to: 'last', string: 2 }`. The slur starts beside the first fret number and returns to the selected string when the passage wraps. To connect different strings, select the two chord positions with `fromHead` and `toHead` and omit `string`.
 
 On a pitched slur, `fromHead` and `toHead` index the written pitches at the two ends independently. Without an index, the slur uses the outside pitch on its side of a chord. The layout tries alternate points around that head when fingerings, dots, grace notes or another voice obstruct the curve. Set `side: 'above'` or `side: 'below'` to keep the phrase on its written side. Check the continuous layout’s `diagnostics` for a `CurveCollision` carrying the span ID when no route clears the available space.
+
+To mark a hammer-on, use `{ id: 'hammer', kind: 'slur', from: 'a', to: 'b', fromHead: 0, toHead: 0, text: 'H' }`. Use `text: 'P'` for a pull-off. The letter appears once, on the opening arc. Set `labelFontSize` in points to change its size.
+
+On either guitar staff, `{ id: 'ring', kind: 'letRing', from: 'a', to: 'd' }` continues through the written duration of `d`. Set `strings: [5, 4]` to specify which strings ring. A `palmMute` span requires a string list and stops at the **attack** of its last note. [Bends, tied releases and string selection](vf6/m8-guitar.md#vf5-contracts)
 
 A tab ending uses `{ id: 'ending', kind: 'volta', from: 'a', to: 'b', text: '1.' }`. The bracket and ties split at system breaks and follow the guitar into an extracted part.
 

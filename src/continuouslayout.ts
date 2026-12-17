@@ -2,6 +2,7 @@
 import { Accidental } from './accidental';
 import { AnchoredDetail, InlineOssia, inlineOssia, pedalSign, placeDetails } from './anchoreddetail';
 import { Annotation } from './annotation';
+import { Bend } from './bend';
 import type { Bounds } from './boundingbox';
 import { reserveChordSpacing } from './chordspacing';
 import { Clef } from './clef';
@@ -27,7 +28,7 @@ import { Element } from './element';
 import { measureEngraving } from './engravinggeometry';
 import { Fraction } from './fraction';
 import { Glyphs } from './glyphs';
-import { bendAmount, copyTiedBend } from './guitargesture';
+import { bendAmount, copyTiedBend, stringHeadIndex } from './guitargesture';
 import { nienteTip } from './hairpintip';
 import { InkProfile } from './inkprofile';
 import { KeySignature } from './keysignature';
@@ -50,8 +51,9 @@ import { BreakUnit, chooseSystemBreaks } from './systembreaks';
 import { fitTabCurve, oppositeTabCurve } from './tabcurvefit';
 import { TabNote } from './tabnote';
 import { TextNote } from './textnote';
-import { layoutTiedBend } from './tiedbend';
+import { eventEnd, layoutTiedBend } from './tiedbend';
 import { TimeSignature } from './timesignature';
+import { TremoloArm } from './tremoloarm';
 import type { Tuplet } from './tuplet';
 import { RuntimeError } from './util';
 
@@ -146,6 +148,99 @@ function resolveTabCurve(span: ContinuousSpan, first: TabNote, last: TabNote): C
     invalid('Tab tie endpoints must play the same string and fret.');
   if (span.bend && !Number.isFinite(Number(from.fret))) invalid('A tied bend needs a pitched fret.');
   return { ...span, fromHead, toHead, string: from.str };
+}
+
+/** A tied release follows the same physical string, even if the arrival chord has been reordered. */
+function resolvePitchedBend(span: ContinuousSpan, first: StaveNote, last: StaveNote): ContinuousSpan {
+  const selectArrival = span.fromHead === undefined && span.toHead !== undefined;
+  const source = selectArrival ? last : first;
+  const head = selectArrival ? span.toHead : (span.fromHead ?? 0);
+  const identity = source.notation.find((entry) => entry.kind === 'tuning' && entry.index === head);
+  const string = span.string ?? Number(identity?.id.slice('string-'.length));
+  const fromHead = stringHeadIndex(first, string);
+  const toHead = stringHeadIndex(last, string);
+  if (
+    !Number.isSafeInteger(string) ||
+    string < 1 ||
+    fromHead < 0 ||
+    toHead < 0 ||
+    (span.fromHead !== undefined && span.fromHead !== fromHead) ||
+    (span.toHead !== undefined && span.toHead !== toHead)
+  )
+    invalid('A tied bend needs pitched heads on the same string.');
+  return { ...span, string, fromHead, toHead };
+}
+
+/** A physical string number is independent of the number of lines on a pitched staff. */
+function playsString(note: Note, string: number): boolean {
+  if (note instanceof TabNote) return note.getPositions().some((p) => p.str === string);
+  return note instanceof StaveNote && !note.isRest() && stringHeadIndex(note, string) >= 0;
+}
+
+/** Keep string selections on every fragment. Report an event and its selected head only on the owning row. */
+function recordTechnique(fragment: SpanFragment, span: ResolvedSpan, starts: boolean, ends: boolean): void {
+  const { spec } = span;
+  const labeledSlur = spec.kind === 'slur' && span.label;
+  if (spec.string !== undefined) {
+    fragment.strings =
+      span.last.note instanceof TabNote
+        ? [...new Set([spec.string, span.last.note.getPositions()[spec.toHead!].str])]
+        : [spec.string];
+  } else if (spec.kind === 'palmMute' || spec.kind === 'letRing') {
+    if (spec.strings) fragment.strings = spec.strings;
+  } else if (!labeledSlur) return;
+  if (starts) fragment.from = spec.from;
+  if (ends) fragment.to = spec.to;
+  if (spec.bend || labeledSlur) {
+    if (starts && spec.fromHead !== undefined) fragment.fromHead = spec.fromHead;
+    if (ends && spec.toHead !== undefined) fragment.toHead = spec.toHead;
+  }
+}
+
+/** Check the selection against the played attacks. An arpeggio may pick a selected string only in the middle. */
+function resolveStringSpan(
+  span: ContinuousSpan,
+  first: SpanAnchor,
+  last: SpanAnchor,
+  locations: Map<Note, SpanAnchor>,
+  onset: (note: Note) => Fraction
+): ContinuousSpan {
+  const tab = first.note instanceof TabNote;
+  if (
+    first.staff !== last.staff ||
+    !((tab && last.note instanceof TabNote) || (first.note instanceof StaveNote && last.note instanceof StaveNote)) ||
+    first.note.isRest() ||
+    last.note.isRest()
+  )
+    invalid('String instructions need attacks on the same staff.');
+  const strings = span.strings;
+  if (span.kind === 'letRing' && strings === undefined) return { ...span };
+  if (
+    !Array.isArray(strings) ||
+    !strings.length ||
+    new Set(strings).size !== strings.length ||
+    !strings.every((n) => Number.isSafeInteger(n) && n > 0 && (!tab || n <= first.note.checkStave().getNumLines()))
+  )
+    invalid('A string instruction needs distinct string numbers on its staff.');
+  if (span.kind === 'palmMute') {
+    for (const { note } of [first, last])
+      if (!strings.some((n) => playsString(note, n))) invalid('Each palm-mute anchor must play a targeted string.');
+  }
+  // TAB already declares its string count. A pitched staff has only the identities on its written attacks.
+  if (!tab || span.kind === 'letRing') {
+    const pending = new Set(strings);
+    const start = onset(first.note),
+      end = onset(last.note);
+    for (const { note, staff, measure } of locations.values()) {
+      if (staff !== first.staff || measure < first.measure || measure > last.measure) continue;
+      if (measure === first.measure && onset(note).lessThan(start)) continue;
+      if (measure === last.measure && onset(note).greaterThan(end)) continue;
+      for (const string of pending) if (playsString(note, string)) pending.delete(string);
+      if (!pending.size) break;
+    }
+    if (pending.size) invalid('Each selected string must be played in the span.');
+  }
+  return { ...span, strings: [...strings] };
 }
 
 /** A string sustains into the immediately following event of the same rhythmic voice. */
@@ -378,6 +473,7 @@ export class ContinuousLayout {
       'trill',
       'tuplet',
       'palmMute',
+      'letRing',
     ];
     const tuplets: ContinuousSpan[] = (this.options.tuplets ?? []).map(({ id, members, numNotes, side }) => ({
       id,
@@ -405,40 +501,23 @@ export class ContinuousLayout {
         invalid('A flared profile needs a crescendo or diminuendo span.');
       if (span.halfDashed && span.kind !== 'slur') invalid('A half-dashed curve needs a slur span.');
       if (span.dashed && span.kind !== 'tie') invalid('A dashed tie needs a tie span.');
-      if (
-        span.bend !== undefined &&
-        !(span.kind === 'tie' && first.note instanceof TabNote && last.note instanceof TabNote)
-      )
-        invalid('A tied bend needs two TAB endpoints.');
+      if (span.bend !== undefined && (span.kind !== 'tie' || first.staff !== last.staff))
+        invalid('A tied bend needs two endpoints on the same staff.');
       if (
         span.string !== undefined &&
+        !span.bend &&
         !((span.kind === 'tie' || span.kind === 'slur') && first.note instanceof TabNote)
       )
-        invalid('A string selector requires a tab tie or slur.');
-      if (span.kind === 'palmMute') {
-        if (!(first.note instanceof TabNote) || !(last.note instanceof TabNote) || first.staff !== last.staff)
-          invalid('A palm mute needs two TAB anchors on the same staff.');
-        if (
-          !span.strings?.length ||
-          new Set(span.strings).size !== span.strings.length ||
-          !span.strings.every((n) => Number.isInteger(n) && n > 0 && n <= first.note.checkStave().getNumLines())
-        )
-          invalid('A palm mute needs distinct string numbers on its staff.');
-        for (const note of [first.note, last.note])
-          if (!note.getPositions().some((p) => span.strings!.includes(p.str)))
-            invalid('Each palm-mute anchor must play a targeted string.');
-        spec.strings = [...span.strings];
+        invalid('A string selector requires a tab tie, tab slur or tied bend.');
+      if (span.kind === 'palmMute' || span.kind === 'letRing') {
+        spec = resolveStringSpan(span, first, last, locations, onset);
       } else if (first.note instanceof TabNote && last.note instanceof TabNote) {
-        if (first.staff !== last.staff || (span.kind !== 'tie' && span.kind !== 'slur' && span.kind !== 'volta'))
-          invalid('Tab ties, slurs and endings need anchors on the same tab staff.');
-        if (span.kind === 'tie' || span.kind === 'slur') {
-          spec = resolveTabCurve(span, first.note, last.note);
-          if (span.bend) {
-            if (!adjacentBendEvents(score, first, last))
-              invalid('A tied bend needs adjacent events in the same TAB voice.');
-            spec.bend = copyTiedBend(span.bend);
-          }
-        }
+        const hairpin = span.kind === 'crescendo' || span.kind === 'diminuendo';
+        if (first.staff !== last.staff || (!hairpin && !['tie', 'slur', 'volta'].includes(span.kind)))
+          invalid('Tab ties, slurs, endings and hairpins need anchors on the same tab staff.');
+        if (hairpin && first.measure === last.measure && onset(first.note).equals(onset(last.note)))
+          invalid('A tab hairpin needs two ordered attacks.');
+        if (span.kind === 'tie' || span.kind === 'slur') spec = resolveTabCurve(span, first.note, last.note);
       } else {
         if (!(first.note instanceof StaveNote) || !(last.note instanceof StaveNote))
           invalid('Continuous spans need staff-note anchors.');
@@ -447,6 +526,11 @@ export class ContinuousLayout {
           [span.toHead ?? 0, last.note],
         ] as const)
           if (!Number.isInteger(head) || head < 0 || head >= n.keys.length) invalid('Invalid span head index.');
+        if (span.bend) spec = resolvePitchedBend(span, first.note, last.note);
+      }
+      if (span.bend) {
+        if (!adjacentBendEvents(score, first, last)) invalid('A tied bend needs adjacent events in the same voice.');
+        spec.bend = copyTiedBend(span.bend);
       }
       if (span.kind === 'glissando') {
         if (
@@ -459,7 +543,7 @@ export class ContinuousLayout {
       }
       // A curved or sliding arrival on the first beat needs room after the clef for its incoming fragment.
       if (
-        (span.kind === 'slur' || span.kind === 'glissando' || (span.kind === 'tie' && first.note instanceof TabNote)) &&
+        (span.kind === 'slur' || span.kind === 'glissando' || (span.kind === 'tie' && spec.string !== undefined)) &&
         first.measure !== last.measure &&
         onset(last.note).numerator === 0
       ) {
@@ -481,15 +565,15 @@ export class ContinuousLayout {
         );
       if (span.toSyllableId !== undefined && (!span.syllableId || !span.toSyllableId))
         invalid('An arrival syllable needs an anchored lyric or hyphen.');
-      if (span.kind === 'tie' && first.note instanceof StaveNote && first.measure !== last.measure) {
-        const fi = span.fromHead ?? 0,
-          li = span.toHead ?? 0;
+      if (span.kind === 'tie' && first.note instanceof StaveNote && (first.measure !== last.measure || span.bend)) {
+        const fi = spec.fromHead ?? 0,
+          li = spec.toHead ?? 0;
         if (first.note.getKeys()[fi].toLowerCase() !== last.note.getKeys()[li].toLowerCase())
           invalid('Tied heads must have the same written pitch.');
         const mark = last.note
           .getModifiers()
           .find((m): m is Accidental => m instanceof Accidental && m.getIndex() === li && !!placed?.has(m));
-        if (mark) {
+        if (mark && first.measure !== last.measure) {
           const entries = this.arrivals.get(last.measure) ?? [];
           entries.push({ note: last.note, mark, index: last.note.getModifiers().indexOf(mark) });
           this.arrivals.set(last.measure, entries);
@@ -503,7 +587,10 @@ export class ContinuousLayout {
         continue;
       }
       const resolved: ResolvedSpan = { spec, first, last, label: spanLabel(spec) };
-      if (spec.bend) resolved.bendLabel = new Element('Bend').setText(bendAmount(spec.bend));
+      if (spec.bend) {
+        resolved.bendLabel = new Element('Bend').setText(bendAmount(spec.bend));
+        if (spec.bend.labelFont) resolved.bendLabel.setFont(spec.bend.labelFont);
+      }
       if (span.kind === 'beam') {
         const members = beamMembers(score, first, last);
         for (const { note, measure } of members) {
@@ -520,6 +607,22 @@ export class ContinuousLayout {
     }
     // Resolve every span before attaching beams to caller-owned notes.
     for (const [span, members] of pendingBeams) span.beam = new ContinuousBeam(members);
+    this.separateChordSlurs();
+  }
+
+  /** Put simultaneous technique marks on opposite sides of a chord unless the author supplied a side. */
+  private separateChordSlurs(): void {
+    const labeled = this.spans.filter((s) => s.spec.kind === 'slur' && s.label && s.first.note instanceof StaveNote);
+    for (const s of labeled) {
+      if (s.spec.side || s.spec.fromHead === undefined) continue;
+      const heads = s.first.note.getKeyProps();
+      const line = heads[s.spec.fromHead].line;
+      const lines = labeled
+        .filter((other) => other.first === s.first && other.last === s.last && other.spec.fromHead !== undefined)
+        .map((other) => heads[other.spec.fromHead!].line);
+      if (lines.some((position) => position !== line))
+        s.spec.side = line < (Math.min(...lines) + Math.max(...lines)) / 2 ? 'below' : 'above';
+    }
   }
 
   /** Only undecorated, wholly resting measures can disappear into a numbered rest. */
@@ -766,12 +869,20 @@ export class ContinuousLayout {
     } while (!alignedWidths && reserveChordSpacing(this.rows, padding));
     for (const s of this.spans) {
       const parts = this.fragments.filter((f) => f.id === s.spec.id);
-      if (s.spec.string !== undefined) this.fitTabCurveRows(s, parts);
+      if (s.spec.string !== undefined && s.first.note instanceof TabNote) this.fitTabCurveRows(s, parts);
       const total = parts.reduce((a, f) => a + f.x2 - f.x1, 0);
       let prior = 0;
       for (const f of parts) {
         f.progress = [prior / total, (prior + f.x2 - f.x1) / total];
         prior += f.x2 - f.x1;
+        if (f.from && s.label && s.slurBaselines) {
+          const baseline = s.slurBaselines[f.above ? 'above' : 'below'];
+          if (baseline !== undefined) {
+            const x = (f.x1 + f.x2 - s.label.getWidth()) / 2;
+            const y = s.first.note.checkStave().getY() + baseline;
+            f.slurLabel = { text: s.label.getText(), x, y, bounds: s.label.getTextInk(x, y) };
+          }
+        }
         if (f.kind === 'glissando') {
           const measures = this.rows[f.row].measures;
           const firstStave = this.score.staves[measures[0] - 1][s.first.staff];
@@ -872,9 +983,16 @@ export class ContinuousLayout {
               take(box.y, box.y + box.h);
               addPart(box);
             }
-            if (n instanceof TabNote && n.getStave() === stave && profiles) {
-              n.getFretInk().forEach(addPart);
-              for (const mark of n.getModifiers()) measureEngraving(mark, staffGeometry).parts.forEach(addPart);
+            if (n instanceof TabNote && n.getStave() === stave) {
+              if (profiles) n.getFretInk().forEach(addPart);
+              for (const mark of n.getModifiers()) {
+                const gesture = mark instanceof Bend || mark instanceof TremoloArm;
+                if (!profiles && !gesture) continue;
+                for (const box of measureEngraving(mark, staffGeometry).parts) {
+                  if (gesture) take(box.y, box.y + box.h);
+                  addPart(box);
+                }
+              }
             }
             if (n instanceof TabNote && n.getStave() === stave && n.hasStem()) {
               const { topY, baseY } = n.getStemExtents();
@@ -938,6 +1056,16 @@ export class ContinuousLayout {
     return false;
   }
 
+  /** A wrapped TAB slur chooses one side after all rows are known. Reserve both candidates until then. */
+  private measuredCurves(span: ResolvedSpan, f: SpanFragment, measures: number[]): SpanFragment[] {
+    if (!(span.first.note instanceof TabNote) || f.kind !== 'slur') return [f];
+    const ink = this.tabCurveInk(span, f, measures);
+    const ends = this.tabSlurEnds(span);
+    const curves = span.spec.side ? [f] : [f, oppositeTabCurve(f)];
+    for (const curve of curves) fitTabSlur(curve, ink, ...ends);
+    return curves;
+  }
+
   /** Fit local curves and labels to their native notes before comparing adjoining staff profiles. */
   private profileSpans(
     profiles: InkProfile[],
@@ -965,16 +1093,9 @@ export class ContinuousLayout {
         hairpinBaselines.set(s, y);
         f.y1 = f.y2 = base + y;
       }
-      if (s.spec.string !== undefined && f.kind === 'slur') {
-        // The full phrase selects one side after all rows have been placed. Reserve both possible ribbons.
-        const ink = this.tabCurveInk(s, f, measures),
-          ends = this.tabSlurEnds(s);
-        for (const curve of s.spec.side ? [f] : [f, oppositeTabCurve(f)]) {
-          fitTabSlur(curve, ink, ...ends);
-          curveParts(curve).forEach((b) => p.add(b, -base));
-        }
-      } else if (f.kind === 'tie' || f.kind === 'slur') curveParts(f).forEach((b) => p.add(b, -base));
-      else {
+      if (f.kind === 'tie' || f.kind === 'slur') {
+        for (const curve of this.measuredCurves(s, f, measures)) curveParts(curve).forEach((b) => p.add(b, -base));
+      } else {
         if (f.kind === 'glissando') {
           f.y1 = glissandoY(s, this.score.staves[first][staff], 0);
           f.y2 = glissandoY(s, this.score.staves[last][staff], 1);
@@ -989,11 +1110,48 @@ export class ContinuousLayout {
           -base
         );
       }
-      if (s.label) {
+      if (s.label && f.kind !== 'slur' && (f.part === 'first' || f.part === 'single')) {
         const x = f.kind === 'tuplet' ? (f.x1 + f.x2 - s.label.getWidth()) / 2 : f.x1;
         p.add(s.label.getTextInk(x, f.y1), -base);
       }
       if (f.bend) p.add(f.bend.bounds, -base);
+    }
+  }
+
+  /** Place the letter just outside the arc and any nearby beams, stems or other labels in its column. */
+  private reserveSlurLabels(
+    profiles: InkProfile[],
+    spans: ResolvedSpan[],
+    units: Unit[],
+    measures: number[],
+    ink: { top: number; bottom: number }[]
+  ): void {
+    const labels: { span: ResolvedSpan; curve: SpanFragment }[] = [];
+    for (const span of spans) {
+      if (span.spec.kind !== 'slur' && span.spec.kind !== 'tie') continue;
+      const f = this.makeFragment(span, units, measures, 0, false);
+      if (!f) continue;
+      const staff = span.first.staff;
+      const base = this.score.staves[units[0].first][staff].getY();
+      const labeled = f.kind === 'slur' && span.label && f.from;
+      if (labeled) span.slurBaselines = {};
+      for (const curve of this.measuredCurves(span, f, measures)) {
+        curveParts(curve).forEach((b) => profiles[staff].add(b, -base));
+        if (labeled) labels.push({ span, curve });
+      }
+    }
+    for (const { span, curve } of labels) {
+      const staff = span.first.staff;
+      const profile = profiles[staff];
+      const label = span.label!;
+      const box = label.getTextInk((curve.x1 + curve.x2 - label.getWidth()) / 2, 0);
+      const edge = profile.edge(box.x, box.x + box.w, curve.above);
+      const gap = curve.space * 0.25;
+      const y = (curve.above ? edge - gap - box.h : edge + gap) - box.y;
+      span.slurBaselines![curve.above ? 'above' : 'below'] = y;
+      profile.add(box, y);
+      ink[staff].top = Math.min(ink[staff].top, y + box.y);
+      ink[staff].bottom = Math.max(ink[staff].bottom, y + box.y + box.h);
     }
   }
 
@@ -1101,13 +1259,16 @@ export class ContinuousLayout {
       s.beam ? [{ beam: s.beam.measureRow(first, last), staff: s.first.staff }] : []
     );
     this.fitTextLanes(positions, units, spans, visible, offsets);
-    const ink = this.measureStaffInk(positions, visible, profiles);
+    const hasSlurLabel = spans.some((s) => s.spec.kind === 'slur' && s.label && s.first.measure >= first);
+    const musicProfiles =
+      profiles ?? (hasSlurLabel ? this.spec.staves.map(() => new InkProfile(options.x, options.width)) : undefined);
+    const ink = this.measureStaffInk(positions, visible, musicProfiles);
     for (const { beam, staff } of fitted) {
       const bounds = beam.getBoundingBox();
       const staveY = this.score.staves[first][staff].getY();
       ink[staff].top = Math.min(ink[staff].top, bounds.y - staveY);
       ink[staff].bottom = Math.max(ink[staff].bottom, bounds.y + bounds.h - staveY);
-      if (profiles) beam.getStripBounds().forEach((b) => profiles[staff].add(b, -staveY));
+      if (musicProfiles) beam.getStripBounds().forEach((b) => musicProfiles[staff].add(b, -staveY));
       beam.resetLayout();
     }
     const details = placeDetails(
@@ -1125,8 +1286,10 @@ export class ContinuousLayout {
     } of details) {
       ink[staff].top = Math.min(ink[staff].top, bounds.y - top);
       ink[staff].bottom = Math.max(ink[staff].bottom, bounds.y + bounds.h - top);
-      profiles?.[staff].add(bounds, -top);
+      musicProfiles?.[staff].add(bounds, -top);
     }
+    const measures = Array.from({ length: last - first + 1 }, (_, i) => first + i + 1);
+    if (hasSlurLabel && musicProfiles) this.reserveSlurLabels(musicProfiles, spans, units, measures, ink);
     const lanes = new Map<ResolvedSpan, number>();
     // Prefer the nearest free lane. Non-overlapping spans can reuse it.
     const laneEnds = new Map<string, number[]>();
@@ -1159,13 +1322,17 @@ export class ContinuousLayout {
         below = laneEnds.get(j + '-false')?.length ?? 0;
       return { top: bounds.top - space * (2 + above * 2.5), bottom: bounds.bottom + space * (1 + below * 2.5) };
     });
-    const measures = Array.from({ length: last - first + 1 }, (_, i) => first + i + 1);
     const hairpinBaselines = new Map<ResolvedSpan, number>();
     const baseline = (s: ResolvedSpan) => {
       const local = hairpinBaselines.get(s);
       if (local !== undefined) return local;
       const staff = s.first.staff,
         lane = lanes.get(s) ?? 0;
+      if (s.first.note instanceof TabNote && (s.spec.kind === 'crescendo' || s.spec.kind === 'diminuendo')) {
+        // Keep the full aperture and the niente circle clear of the top or bottom of a TAB stem.
+        const offset = this.score.staves[first][staff].space(1.1 + lane * 2.5);
+        return spanAbove(s.spec) ? ink[staff].top - offset : ink[staff].bottom + offset;
+      }
       return s.spec.bend || spanAbove(s.spec) ? ink[staff].top - lane * 25 - 4 : ink[staff].bottom + lane * 25 + 14;
     };
     if (profiles) {
@@ -1285,12 +1452,14 @@ export class ContinuousLayout {
       ends = s.last.measure <= units[units.length - 1].last;
     const { kind } = s.spec,
       above = spanAbove(s.spec);
+    const tab = s.first.note instanceof TabNote;
     const startStaff = this.score.staves[first][s.first.staff],
       endStaff = this.score.staves[last][ends ? s.last.staff : s.first.staff];
     const space = startStaff.space(1),
       sign = above ? -1 : 1;
     let x1 = starts ? s.first.note.getAbsoluteX() : startStaff.getNoteStartX() + 2;
     let x2 = ends ? s.last.note.getAbsoluteX() + s.last.note.getGlyphWidth() : endStaff.getNoteEndX() - 3;
+    if (ends && kind === 'letRing') x2 = eventEnd(s.last.note, space);
     let y1 = baseline,
       y2 = baseline;
     if (s.syllable) {
@@ -1311,7 +1480,7 @@ export class ContinuousLayout {
         x1 -= this.continuationPadding.get(startStaff) ?? 0;
       if (starts) x1 = s.first.note.getTieRightX();
       if (ends) x2 = s.last.note.getTieLeftX();
-      if (s.spec.string !== undefined) {
+      if (tab && s.spec.string !== undefined) {
         // Follow the same physical string at both row edges, with clearance for the fret numbers.
         const line = s.spec.string - 1;
         const endLine = ends ? (s.last.note as TabNote).getPositions()[s.spec.toHead!].str - 1 : line;
@@ -1365,12 +1534,12 @@ export class ContinuousLayout {
       x1 = starts ? this.score.staves[s.first.measure][s.first.staff].getX() + 1 : startStaff.getX() + 1;
       x2 = ends ? this.score.staves[s.last.measure][s.last.staff].getNoteEndX() : endStaff.getNoteEndX();
     }
-    // On a short mute, keep the closing hook at the last string attack and let the label lead into it.
-    if (kind === 'palmMute' && starts && s.label) {
+    // Keep the hook at the exact endpoint even when a short gesture's label must lead into its attack.
+    if ((kind === 'palmMute' || kind === 'letRing') && starts && s.label) {
       x1 = Math.max(startStaff.getX(), Math.min(x1, x2 - s.label.getWidth() - space));
     }
     if (kind === 'hyphen' && ends && !s.toSyllable) x2 = s.last.note.getAbsoluteX() - space * 0.3;
-    if (x2 <= x1 || (starts && s.label && x1 + s.label.getWidth() > x2)) {
+    if (x2 <= x1 || (kind !== 'slur' && starts && s.label && x1 + s.label.getWidth() > x2)) {
       if (report) this.diagnostics.push({ code: 'SpanOverflow', measures, source: s.spec.id });
       if (x2 <= x1) return;
     }
@@ -1388,25 +1557,22 @@ export class ContinuousLayout {
       ...(s.spec.flared && { flared: true }),
       ...(s.spec.halfDashed && { halfDashed: true }),
       ...(s.spec.dashed && { dashed: true }),
-      ...((kind === 'palmMute' || s.spec.string !== undefined) && {
-        strings:
-          s.spec.string !== undefined
-            ? [...new Set([s.spec.string, (s.last.note as TabNote).getPositions()[s.spec.toHead!].str])]
-            : s.spec.strings,
-        ...(starts && { from: s.spec.from }),
-        ...(ends && { to: s.spec.to }),
-      }),
       above,
       space,
     };
+    recordTechnique(fragment, s, starts, ends);
     if (s.spec.bend && s.bendLabel) {
       fragment.bend = layoutTiedBend(
         s.spec.bend,
         starts ? s.first.note : undefined,
         ends ? s.last.note : undefined,
-        x1,
+        x1 + (tab ? 0 : space * 0.3),
         endStaff.getNoteEndX() - space * 0.35,
-        startStaff.getYForLine(s.spec.string! - 1),
+        tab
+          ? startStaff.getYForLine(s.spec.string! - 1)
+          : starts
+            ? s.first.note.getYs()[s.spec.fromHead!]
+            : s.last.note.getYs()[s.spec.toHead!],
         baseline,
         space,
         s.bendLabel
@@ -1414,7 +1580,7 @@ export class ContinuousLayout {
     }
     if (s.spec.niente && kind === 'crescendo' && starts) fragment.nienteTip = nienteTip(x1, y1, space, 'left');
     if (s.spec.niente && kind === 'diminuendo' && ends) fragment.nienteTip = nienteTip(x2, y2, space, 'right');
-    if ((kind === 'slur' || kind === 'tie') && s.spec.string === undefined) {
+    if ((kind === 'slur' || kind === 'tie') && !tab) {
       const events = units.flatMap((u) => {
         const staves = this.score.staves[u.first];
         return this.score.notes[u.first]

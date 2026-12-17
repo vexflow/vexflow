@@ -16,10 +16,11 @@ Run `npm run guide` and open a study below. Each page has an editable score. Aft
 
 - `FrettedInstrument.rasgueado(grip, strokes)` returns paired staff and TAB descriptions and a `Fraction` offset from the sequence start, in whole notes. Each stroke takes a base note value such as `16` or `q` and an explicit finger and physical direction. A simultaneous golpe belongs to that attack. A free roll occupies one written duration and leaves its internal timing open.
 - `FrettedInstrument.attack` accepts a muted position such as `{ str: 3, fret: 'X', displayKey: 'g/4' }`. The display key places the crosshead. The TAB X and staff crosshead consume the same duration. A mixed chord can carry both pitched notes and muted strikes.
-- A continuous `palmMute` span names its first and last TAB attacks and a list of one-based strings. Both anchors must play a targeted string on the same staff. Reading order announces the endpoints. Wrapped segments retain one span ID and string list in hit testing and printed SVG metadata.
-- `FrettedInstrument.bentAttack` takes a physical string, a positive amount in semitones and phase endpoints as fractions of the host attack. For a quarter note, `rise: [1, 2], hold: [3, 4], release: [1, 1]` reaches pitch an eighth after onset, holds for a sixteenth and releases over a sixteenth. The TAB modifier draws that envelope on its own string. Both views retain the underlying starting pitches and bend data. The native `Bend.timed` modifier accepts the same envelope for direct TAB engraving.
+- A continuous `palmMute` span names its first and last attacks and a list of one-based strings. Both anchors must play a targeted string on the same staff. On pitched notation, use `FrettedInstrument.attack` to give each head a string identity. Each selected string must occur within the span. Reading order announces the endpoints. Wrapped segments retain one span ID and string list in hit testing and printed SVG metadata.
+- A `letRing` span keeps the final attack ringing to the next event or barline. The two IDs can refer to the same attack. Omit `strings` for the entire phrase or name strings played anywhere in the passage. The written durations stay unchanged.
+- `FrettedInstrument.bentAttack` takes a physical string, a positive amount in semitones and phase endpoints as fractions of the host attack. For a quarter note, `rise: [1, 2], hold: [3, 4], release: [1, 1]` reaches pitch an eighth after onset, holds for a sixteenth and releases over a sixteenth. Both views retain the underlying starting pitches and bend data. The contour appears on TAB by default. Set `drawOnStaff: true` in the bend for a notation-only part. The native `Bend.timed` modifier accepts the same envelope.
 
-For a bend sustained into another written event, add a `bend` to the string’s TAB tie. Build both paired events with `FrettedInstrument.attack`. They keep their base frets, written pitches and durations. The tie identifies the sustained string even when the dyad changes order.
+For a bend sustained into another written event, add a `bend` to the string’s tie on the chosen staff. Build both paired events with `FrettedInstrument.attack`. They keep their base frets, written pitches and durations. The tie identifies the sustained string even when the dyad changes order.
 
 ```js
 const span = {
@@ -28,7 +29,7 @@ const span = {
 };
 ```
 
-The bend reaches its target halfway through the first event. It carries that pitch across the tie, holds for half of the second event, and returns to the base pitch by its end. The two events must be adjacent in one TAB voice and play the same fret on the selected string. The rise and label appear once, including when the tie crosses systems. Supply an ordinary staff tie on the corresponding pitched heads when printing both views.
+The bend reaches its target halfway through the first event. It carries that pitch across the tie, holds for half of the second event, and returns to the base pitch by its end. The two events must be adjacent in one voice and play the same fret or written pitch on the selected string. For a pitched part, use its note IDs for `from` and `to`. You can select a string with the zero-based `fromHead` and `toHead` instead. The rise and label appear once, including when the tie crosses systems. Supply an ordinary tie on the other staff when printing both views. Set `labelFont: { size: 11 }` on a single or tied bend to change its amount label.
 
 Prebends and longer bend phrases can use the existing native bend API. Playback and selecting the golpe separately from its host remain VF6 design questions. A samba pattern and seven-string choro bass study need their own repertoire and player review. [Specialist requirements](requirements/specialist-notation.md)
 

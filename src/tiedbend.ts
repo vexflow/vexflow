@@ -1,4 +1,4 @@
-// Layout and painting for a string bend sustained into a second written TAB event.
+// Layout and painting for a string bend sustained into a second written guitar event.
 import { BoundingBox } from './boundingbox';
 import type { Element } from './element';
 import type { TiedBend } from './guitargesture';
@@ -18,7 +18,7 @@ export interface TiedBendDrawing {
 }
 
 /** End of the space occupied by a written event. Leave ink clearance at the following fret or barline. */
-function eventEnd(note: Note, space: number): number {
+export function eventEnd(note: Note, space: number): number {
   const ticks = note.getVoice().getTickables();
   const following = ticks.slice(ticks.indexOf(note) + 1).find((t) => !t.shouldIgnoreTicks());
   return following instanceof Note

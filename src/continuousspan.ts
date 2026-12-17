@@ -1,6 +1,6 @@
 // Logical event anchors and renderer-independent drawing of continuous-score span fragments.
 import type { Annotation } from './annotation';
-import { Bounds } from './boundingbox';
+import { BoundingBox, Bounds } from './boundingbox';
 import type { ContinuousBeam } from './continuousbeam';
 import { Element } from './element';
 import { drawFlaredHairpin } from './flaredhairpin';
@@ -28,7 +28,8 @@ export type ContinuousSpanKind =
   | 'ottava'
   | 'trill'
   | 'tuplet'
-  | 'palmMute';
+  | 'palmMute'
+  | 'letRing';
 export interface ContinuousSpan {
   kind: ContinuousSpanKind;
   /** Traditional signs are anchored independently. The release sign ends at the end of its timed event. */
@@ -43,11 +44,11 @@ export interface ContinuousSpan {
   dashed?: boolean;
   /** Mark the closed musical endpoint of a crescendo or diminuendo with an open circle. */
   niente?: boolean;
-  /** Bend one TAB string through this tie, with rise on the first event and release on the second. */
+  /** Bend one string through this tie, with rise on the first event and release on the second. */
   bend?: TiedBend;
-  /** One-based string shared by both TAB tie or slur endpoints. Defaults to the string of the selected chord position. */
+  /** One-based string for a TAB tie or slur, or a tied bend. Defaults to the selected chord position. */
   string?: number;
-  /** Required for palmMute. String numbers are one-based. */
+  /** Required for palmMute, optional for letRing. String numbers are one-based. */
   strings?: readonly number[];
   id: string;
   from: string;
@@ -56,7 +57,7 @@ export interface ContinuousSpan {
   fromHead?: number;
   toHead?: number;
   side?: 'above' | 'below';
-  /** Syllable, ending number, tuplet ratio or octave label, according to kind. */
+  /** Syllable, ending number, tuplet ratio, octave label or technique (e.g. H or P on a slur). */
   text?: string;
   /** Optional type size for this label, in points. Measured before system breaks are chosen. */
   labelFontSize?: number;
@@ -75,6 +76,8 @@ export interface ResolvedSpan {
   first: SpanAnchor;
   last: SpanAnchor;
   label?: Element;
+  /** Baselines relative to the attack staff. TAB can still change sides when later systems are fitted. */
+  slurBaselines?: Partial<Record<'above' | 'below', number>>;
   syllable?: Annotation;
   toSyllable?: Annotation;
   beam?: ContinuousBeam;
@@ -103,11 +106,15 @@ export interface SpanFragment {
   nienteTip?: NienteTip;
   /** Row-local geometry and authored envelope of a tied string bend. */
   bend?: TiedBendDrawing;
-  /** String numbers covered by a TAB curve or palm-mute fragment. */
+  /** String numbers covered by a guitar technique. */
   strings?: readonly number[];
-  /** Authored TAB endpoints appear on the fragments containing them. */
+  /** Authored technique endpoints appear on the fragments containing them. */
   from?: string;
   to?: string;
+  fromHead?: number;
+  toHead?: number;
+  /** The attack fragment owns the slur label, with the baseline and ink used in layout. */
+  slurLabel?: { text: string; x: number; y: number; bounds: BoundingBox };
   rise?: number;
   above: boolean;
   space: number;
@@ -118,6 +125,7 @@ export function spanLabel(spec: ContinuousSpan): Element | undefined {
   const text =
     spec.text ??
     (spec.kind === 'palmMute' ? 'P.M. ' + spec.strings!.join(',') : undefined) ??
+    (spec.kind === 'letRing' ? 'let ring' + (spec.strings ? ' ' + spec.strings.join(',') : '') : undefined) ??
     (
       { volta: '1.', ottava: '8va', trill: Glyphs.ornamentTrill, tuplet: '3' } as Partial<
         Record<ContinuousSpanKind, string>
@@ -135,7 +143,7 @@ export function spanLabel(spec: ContinuousSpan): Element | undefined {
 export function spanAbove(span: ContinuousSpan): boolean {
   if (span.side) return span.side === 'above';
   if (span.kind === 'tie' && span.string !== undefined) return !span.bend;
-  return ['slur', 'volta', 'ottava', 'trill', 'tuplet'].includes(span.kind);
+  return ['slur', 'volta', 'ottava', 'trill', 'tuplet', 'letRing'].includes(span.kind);
 }
 
 /** Retain the written pitch through a clef change at a continuation edge. */
@@ -257,6 +265,7 @@ export function drawSpan(ctx: RenderContext, f: SpanFragment, label?: Element, b
     if (f.bend && bendLabel) drawTiedBend(ctx, f.bend, f.space, bendLabel);
     if (kind === 'slur' || kind === 'tie') {
       const { dx, a, b } = controls(f);
+      if (f.slurLabel && label) label.renderText(ctx, f.slurLabel.x, f.slurLabel.y);
       if (kind === 'slur' && f.halfDashed) {
         drawHalfDashedSlur(
           ctx,
@@ -342,8 +351,9 @@ export function drawSpan(ctx: RenderContext, f: SpanFragment, label?: Element, b
       ctx.stroke();
       return;
     }
-    if (kind === 'ottava' || kind === 'palmMute') ctx.setLineDash([space * 0.45, space * 0.35]);
-    const y = kind === 'ottava' ? y1 - space * 0.5 : kind === 'volta' ? y1 - space * 1.35 : y1;
+    const dashed = kind === 'ottava' || kind === 'palmMute' || kind === 'letRing';
+    if (dashed) ctx.setLineDash([space * 0.45, space * 0.35]);
+    const y = kind === 'ottava' || kind === 'letRing' ? y1 - space * 0.5 : kind === 'volta' ? y1 - space * 1.35 : y1;
     if (x2 > left) line(kind === 'volta' ? x1 : left, y, x2, y);
     ctx.setLineDash([]);
     if (kind === 'pedal') {
@@ -352,7 +362,7 @@ export function drawSpan(ctx: RenderContext, f: SpanFragment, label?: Element, b
     } else if (kind === 'volta') {
       if (start) line(x1, y, x1, y + space * 0.65);
       if (end) line(x2, y, x2, y + space * 0.65);
-    } else if ((kind === 'ottava' || kind === 'palmMute') && end) line(x2, y, x2, y - sign * space * 0.6);
+    } else if (dashed && end) line(x2, y, x2, y - sign * space * 0.6);
   } finally {
     ctx.restore();
   }

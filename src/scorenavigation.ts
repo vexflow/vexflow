@@ -131,20 +131,26 @@ export class ScoreNavigation {
     const seen = new Set<string>();
     const layout = score.sheet.getContinuousLayout();
     const techniqueLabels = new Map<string, string[]>();
+    const announce = (id: string | undefined, text: string) => {
+      if (id) techniqueLabels.set(id, [...(techniqueLabels.get(id) ?? []), text]);
+    };
     for (const fragment of layout?.fragments ?? []) {
-      if (!fragment.strings) continue;
-      const strings = (fragment.strings.length === 1 ? 'string ' : 'strings ') + fragment.strings.join(', ');
-      if (fragment.kind !== 'palmMute' && !fragment.bend) continue;
-      const amount = fragment.bend?.envelope.semitones;
-      const labels =
-        amount !== undefined
-          ? [`Bend ${amount} semitone${amount === 1 ? '' : 's'} on `, 'Sustain and release tied ']
-          : ['Begin palm mute on ', 'Last palm-muted attack on '];
-      for (const [id, text] of [
-        [fragment.from, labels[0]],
-        [fragment.to, labels[1]],
-      ]) {
-        if (id) techniqueLabels.set(id, [...(techniqueLabels.get(id) ?? []), text + strings]);
+      const strings = fragment.strings
+        ? (fragment.strings.length === 1 ? 'string ' : 'strings ') + fragment.strings.join(', ')
+        : '';
+      if (fragment.bend) {
+        const amount = fragment.bend.envelope.semitones;
+        announce(fragment.from, `Bend ${amount} semitone${amount === 1 ? '' : 's'} on ${strings}`);
+        announce(fragment.to, 'Sustain and release tied ' + strings);
+      } else if (fragment.kind === 'palmMute') {
+        announce(fragment.from, 'Begin palm mute on ' + strings);
+        announce(fragment.to, 'Last palm-muted attack on ' + strings);
+      } else if (fragment.kind === 'letRing') {
+        announce(fragment.from, strings ? 'Let ring on ' + strings : 'Let ring');
+        announce(fragment.to, 'End let ring after this note');
+      } else if (fragment.slurLabel) {
+        const { text } = fragment.slurLabel;
+        announce(fragment.from, text === 'H' ? 'Hammer-on' : text === 'P' ? 'Pull-off' : 'Slur ' + text);
       }
     }
     for (const [measure, staffNotes] of score.notes.entries()) {
@@ -216,6 +222,7 @@ export class ScoreNavigation {
         Math.abs(fragment.y2 - fragment.y1) + 2 * pad
       );
       if (fragment.bend) bounds.mergeWith(fragment.bend.bounds);
+      if (fragment.slurLabel) bounds.mergeWith(fragment.slurLabel.bounds);
       if (fragment.nienteTip) bounds.mergeWith(nienteBounds(fragment.nienteTip, 0.5));
       regions.push({
         id: fragment.id,

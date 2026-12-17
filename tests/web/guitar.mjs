@@ -1,7 +1,9 @@
 // Exercise the three playable guide scores on both renderers and verify their musical identities.
 import assert from 'node:assert/strict';
-import { testGuitarGestures } from './guitar-gestures.mjs';
+
 import { guitar } from '../../guide/catalog/guitar.mjs';
+import { testGuitarGestures } from './guitar-gestures.mjs';
+import { testGuitarSpans } from './guitar-spans.mjs';
 
 const studies = ['rasgueado-golpe', 'bossa-anticipation', 'string-mute-bend'];
 
@@ -169,6 +171,7 @@ export async function guitarStudies(context) {
       to: 'b',
     });
     assert.deepEqual(checks.bend, { string: 3, semitones: 2, rise: [1, 2], hold: [3, 4], release: [1, 1] });
+    await testGuitarSpans(page);
     for (const id of studies) {
       const { code } = guitar.find((e) => e.id === id);
       let reference;
