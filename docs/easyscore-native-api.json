@@ -172,9 +172,12 @@
       "getStyleLine(): ElementStyle",
       "renderOptions: { releaseWidth: number; bendWidth: number; }",
       "constructor(phrase: BendPhrase[])",
+      "setFont(font?: string | FontInfo, size?: string | number, weight?: string | number, style?: string): this",
       "setXShift(value: number): this",
       "setTap(value: string): this",
       "getTextHeight(): number",
+      "getLabelBounds(): BoundingBox | undefined",
+      "getTimedInkParts(): BoundingBox[]",
       "draw(): void"
     ]
   },
@@ -1061,11 +1064,20 @@
       "constructor(entries: readonly PercussionInstrument[] = PercussionMap.kit)",
       "note(ids: readonly string[], duration: string, stem?: 'up' | 'down'): StaveNoteStruct"
     ],
+    "FrettedPosition": {
+      "extends": [],
+      "fields": [
+        "str: number;",
+        "fret: number;",
+        "touch?: number;"
+      ]
+    },
     "FrettedInstrument": [
       "constructor(tuning: string = 'standard', readonly capo = 0)",
-      "rasgueado(positions: readonly { str: number; fret: number }[], strokes: readonly (GuitarStroke & { duration: string })[])",
-      "bentAttack(positions: readonly { str: number; fret: number }[], duration: string, spec: TimedStringBend)",
-      "attack(positions: readonly ({ str: number; fret: number } | { str: number; fret: 'X'; displayKey: string })[], duration: string): { note: StaveNoteStruct; tab: TabNoteStruct }"
+      "rasgueado(positions: readonly FrettedPosition[], strokes: readonly (GuitarStroke & { duration: string })[])",
+      "bentAttack(positions: readonly FrettedPosition[], duration: string, spec: TimedStringBend)",
+      "tremoloArm(spec: TremoloArmGesture): NotationIdentity",
+      "attack(positions: readonly (FrettedPosition | { str: number; fret: 'X'; displayKey: string })[], duration: string): { note: StaveNoteStruct; tab: TabNoteStruct }"
     ]
   },
   "notationspelling": {
@@ -1633,6 +1645,9 @@
         "label: string;",
         "stroke?: GuitarStroke;",
         "bend?: TimedStringBend;",
+        "harmonic?: ArtificialHarmonic;",
+        "tremoloArm?: TremoloArmGesture;",
+        "display?: boolean;",
         "index?: number;"
       ]
     },
@@ -2874,6 +2889,7 @@
       "createSlideUp(notes: TieNotes): TabSlide",
       "createSlideDown(notes: TieNotes): TabSlide",
       "constructor(notes: TieNotes, direction?: number)",
+      "getRibbonBounds(): BoundingBox",
       "renderTie(params: { direction: number; firstX: number; lastX: number; lastYs: number[]; firstYs: number[]; }): void"
     ]
   },
@@ -2890,6 +2906,10 @@
       "CATEGORY(): string",
       "createHammeron(notes: TieNotes): TabTie",
       "createPulloff(notes: TieNotes): TabTie",
+      "layoutLabels(marks: readonly TabTie[], obstacles: readonly Bounds[] = []): void",
+      "getLabelBounds(): BoundingBox | undefined",
+      "getBoundingBox(): BoundingBox",
+      "renderTieText(firstX: number, lastX: number): void",
       "constructor(notes: TieNotes, text?: string)"
     ]
   },
@@ -3120,6 +3140,15 @@
     "Tremolo": [
       "CATEGORY(): string",
       "constructor(num: number)",
+      "draw(): void"
+    ]
+  },
+  "tremoloarm": {
+    "TremoloArm": [
+      "constructor(gesture: TremoloArmGesture)",
+      "getWidth(): number",
+      "getTextInk(x: number, y: number): BoundingBox",
+      "getBoundingBox(): BoundingBox",
       "draw(): void"
     ]
   },
@@ -3406,6 +3435,7 @@
       "TimeSignature",
       "TimeSigNote",
       "Tremolo",
+      "TremoloArm",
       "Tuning",
       "Tuplet",
       "Vibrato",
