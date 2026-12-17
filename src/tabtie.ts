@@ -17,8 +17,14 @@ function endpointInk(notes: Iterable<Note>): Bounds[] {
   const boxes: Bounds[] = [];
   for (const note of notes) {
     for (const mark of note.getModifiers()) {
-      if (isCategory<Bend>(mark, Category.Bend)) boxes.push(...mark.getTimedInkParts());
-      else if (isCategory<Articulation>(mark, Category.Articulation)) boxes.push(mark.getInkBounds());
+      if (isCategory<Bend>(mark, Category.Bend)) {
+        const ink = mark.getTimedInkParts();
+        if (ink.length) boxes.push(...ink);
+        else {
+          const labels = mark.getLabelBounds();
+          if (labels) boxes.push(labels);
+        }
+      } else if (isCategory<Articulation>(mark, Category.Articulation)) boxes.push(mark.getInkBounds());
       else if (isAnnotation(mark)) boxes.push(mark.getTextInk(mark.computeX().x, mark.computeY().y));
     }
   }

@@ -251,13 +251,24 @@ export class Bend extends Modifier {
     return { left, peak, held, end };
   }
 
-  /** Measured amount for a timed bend. Available after formatting, before either backend draws. */
+  /** Adjacent phrase labels each contribute half their width to the interval between them. */
+  private phraseWidth(index: number): number {
+    const previous = index === 0 ? this.xShift : (this.phrase[index - 1].drawWidth ?? 0);
+    return previous + (this.phrase[index].drawWidth ?? 0);
+  }
+
+  /** Visible amounts for a timed bend or a native phrase, available after formatting and before drawing. */
   getLabelBounds(): BoundingBox | undefined {
-    if (!this.timing) return undefined;
     const { start, annotationY } = this.placement();
-    const { peak } = this.phasePositions(start.x, this.timing);
-    const label = this.labels[0].text;
-    return label.getTextInk(peak - label.getWidth() / 2, annotationY);
+    let x = start.x;
+    let bounds: BoundingBox | undefined;
+    for (const [i, { text }] of this.labels.entries()) {
+      x = this.timing ? this.phasePositions(start.x, this.timing).peak : x + this.phraseWidth(i);
+      if (!text.text) continue;
+      const ink = text.getTextInk(x - text.getWidth() / 2, annotationY);
+      bounds = bounds ? bounds.mergeWith(ink) : ink;
+    }
+    return bounds;
   }
 
   /** Keep the contour and amount separate so adjoining technique labels can use the space beside the peak. */
@@ -268,10 +279,9 @@ export class Bend extends Modifier {
     const padding = (this.styleLine.lineWidth ?? 1) / 2;
     const minX = Math.min(left, peak - 4) - padding;
     const maxX = Math.max((end ?? peak) + 4, held) + padding;
-    return [
-      new BoundingBox(minX, bendHeight - padding, maxX - minX, start.y - bendHeight + 2 * padding),
-      this.getLabelBounds()!,
-    ];
+    const contour = new BoundingBox(minX, bendHeight - padding, maxX - minX, start.y - bendHeight + 2 * padding);
+    const label = this.getLabelBounds();
+    return label ? [contour, label] : [contour];
   }
 
   /** Draw the bend on the rendering context. */
@@ -279,7 +289,6 @@ export class Bend extends Modifier {
     const ctx = this.checkContext();
     const { start, annotationY, bendHeight } = this.placement();
     this.setRendered();
-    const xShift = this.xShift;
 
     const renderBend = (x: number, y: number, width: number, height: number) => {
       const cpX = x + width;
@@ -312,12 +321,6 @@ export class Bend extends Modifier {
       ctx.fill();
     };
 
-    const renderText = (x: number, text: string) => {
-      ctx.setFont(this.fontInfo);
-      const renderX = x - ctx.measureText(text).width / 2;
-      ctx.fillText(text, renderX, annotationY);
-    };
-
     if (this.timing) {
       const { left, peak, held, end } = this.phasePositions(start.x, this.timing);
       renderBend(left, start.y, peak - left, bendHeight);
@@ -338,18 +341,16 @@ export class Bend extends Modifier {
     }
 
     let lastBend = undefined;
-    let lastBendDrawWidth = 0;
     let lastDrawnWidth = 0;
     if (this.tap?.length) {
       const tapStart = this.checkAttachedNote().getModifierStartXY(Modifier.Position.CENTER, this.checkIndex());
-      renderText(tapStart.x, this.tap);
+      ctx.setFont(this.fontInfo);
+      ctx.fillText(this.tap, tapStart.x - ctx.measureText(this.tap).width / 2, annotationY);
     }
 
     for (let i = 0; i < this.phrase.length; ++i) {
       const bend = this.phrase[i];
-      const drawWidth = (bend.drawWidth ?? 0) + (i === 0 ? xShift : 0);
-
-      lastDrawnWidth = drawWidth + lastBendDrawWidth - (i === 1 ? xShift : 0);
+      lastDrawnWidth = this.phraseWidth(i);
       if (bend.type === Bend.UP) {
         if (lastBend && lastBend.type === Bend.UP) {
           renderArrowHead(start.x, bendHeight, +1);
@@ -379,14 +380,13 @@ export class Bend extends Modifier {
         }
 
         if (!lastBend) {
-          lastDrawnWidth = drawWidth;
           renderRelease(start.x, start.y, lastDrawnWidth, bendHeight);
         }
       }
 
-      renderText(start.x + lastDrawnWidth, bend.text);
+      const label = this.labels[i].text;
+      label.renderText(ctx, start.x + lastDrawnWidth - label.getWidth() / 2, annotationY);
       lastBend = bend;
-      lastBendDrawWidth = drawWidth;
       lastBend.x = start.x;
 
       start.x += lastDrawnWidth;

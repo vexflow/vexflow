@@ -121,6 +121,15 @@ function renderGestures(canvas) {
     .getNote('a')
     .getModifiers()
     .find((m) => m instanceof VF.Bend);
+  // Existing phrases, including pre-bends, have a measured amount even without a phase clock.
+  const legacy = compose([plain(7), plain(5), plain(7), plain(5)]);
+  const prebend = new VF.Bend([
+    { type: VF.Bend.PREBEND, text: '1.5 st' },
+    { type: VF.Bend.DOWN, text: '' },
+  ]);
+  legacy.composition.getNote('a').addModifier(prebend, 0);
+  const prePull = legacy.score.make.tabTie(legacy.ends('a', 'b'), 'P');
+  legacy.draw(300);
 
   // A dip and return affect the whole instrument. A touch remains attached to its own selected string.
   const gesture = guitar.tremoloArm({ instrument: 'lead', semitones: -3, dip: [1, 2], hold: [3, 4], release: [1, 1] });
@@ -149,6 +158,7 @@ function renderGestures(canvas) {
     clear: apart(styled.getLabelBounds(), accent.getInkBounds()),
     compact: compact.text.filter((t) => ['full', '¾'].includes(t.value)).map((t) => t.value),
     full: apart(full.getLabelBounds(), compactTie.getLabelBounds()),
+    prebend: apart(prebend.getLabelBounds(), prePull.getLabelBounds()),
     cues: marks.text.filter((t) => t.value.startsWith('T.B.') || t.value.startsWith('A.H.')).map((t) => t.value),
     below: bounds.y > bottom && cue.getTextInk(cue.computeX().x, cue.computeY().y).y > bottom,
     phases: marks.curves.map((c) => [(c[4] - bounds.x) / bounds.w, c[5]]),
@@ -259,7 +269,7 @@ export async function testGuitarGestures(page) {
     );
     assert.ok(slideGeometry[0][2] > slideGeometry[1][2]);
     assert.equal(data.slideCount, 1);
-    assert.ok(data.partials && data.bends.every(Boolean) && data.full);
+    assert.ok(data.partials && data.bends.every(Boolean) && data.full && data.prebend);
     assert.ok(data.before < data.after && data.after >= data.painted && data.centered && data.clear);
     assert.deepEqual(data.compact, ['full', '¾']);
     assert.deepEqual(data.cues, ['T.B. −3 st', 'A.H. ◇ 19']);

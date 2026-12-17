@@ -448,6 +448,45 @@ score.attachToStave(stave, score.make.clef('tab'));
 score.system().addStave({ stave, voices: [score.voice(notes)] });
 ```
 
+When a chord has several connections, `score.draw()` stacks their labels in string order and shares identical
+labels between the same two notes. Each string keeps its own curve or slide. For direct native drawing,
+call `VF.TabTie.layoutLabels([hammer, pull, slide])` after formatting the notes and again after reflow.
+Pass optional extra obstacles as a second array of `{ x, y, w, h }` rectangles. `getLabelBounds()` returns
+the printed label's bounds or `undefined` for an unlabeled or shared connector. `getBoundingBox()` includes the connector.
+
+Use a `FrettedInstrument` to build both views of a guitar attack. The optional `touch` fret lies twelve frets above
+the stopped fret. Both count from the capo. In standard tuning the following example writes F♯6 on string 2,
+prints fret 7 with an A.H. ◇ 19 cue in TAB and leaves the partner on string 3 at C5.
+
+```js
+const guitar = new VF.FrettedInstrument();
+const grip = [
+  { str: 3, fret: 5 },
+  { str: 2, fret: 7, touch: 19 },
+];
+const { note, tab } = guitar.bentAttack(grip, 'h', {
+  string: 3,
+  semitones: 1.5,
+  rise: [1, 3],
+  label: '¾',
+  labelFont: { family: 'Georgia', size: 11, weight: 'bold' },
+});
+const arm = guitar.tremoloArm({ instrument: 'lead', semitones: -3, dip: [1, 2], release: [1, 1] });
+const tabAttack = { ...tab, notation: [...tab.notation, arm] };
+const staffAttack = { ...note, notation: [...note.notation, arm].map((mark) => ({ ...mark, display: false })) };
+```
+
+Use `tabAttack` and `staffAttack` as the `tab` and `note` descriptions on paired staves. The bend raises string 3
+by three quarters of a tone. The arm lowers all ringing strings of the lead instrument by three semitones
+halfway through the attack and returns by its end. Both actions retain independent data in `notation`.
+The optional `hold` and `release` follow `rise` or `dip` in strictly increasing fractions of the written duration.
+Use a positive amount for a string bend and a signed, nonzero amount for the arm.
+
+Set `display: false` on an individual notation entry to keep its data while omitting that cue in one view.
+The harmonic circle stays on both views. A bend prints on TAB by default. Set `drawOnStaff: true` on the bend
+to draw it on the pitched staff too. A native `Bend.timed()` takes the same options. Call `setFont()` before
+formatting to restyle the amount, then use `getLabelBounds()` to measure it above the arrow.
+
 Tuning remains a native calculation utility. `new VF.Tuning('dropd').getNoteForFret(3, 6)` converts a position to a pitch.
 The tab note itself displays the supplied fret. Custom fret text and instruments with more than six strings are supported.
 Choose enough lines in `make.tabStave({ options: { numLines: 7 } })` for the instrument.
