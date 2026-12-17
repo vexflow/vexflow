@@ -3,7 +3,7 @@ import { Annotation } from './annotation';
 import { BoundingBox } from './boundingbox';
 import { copyTremoloArm, TremoloArmGesture } from './guitargesture';
 
-/** Centre the signed amount over a contour that starts at the host attack. */
+/** Center the signed amount over a contour that starts at the host attack. */
 export class TremoloArm extends Annotation {
   private readonly gesture: TremoloArmGesture;
   /** Leave room for a ten-pixel dip, its arrowhead and a clear gap under the text. */
@@ -25,10 +25,27 @@ export class TremoloArm extends Annotation {
     return super.getLayoutHeight() + TremoloArm.contourHeight;
   }
 
+  /** Stretch to the next attack in this voice or the barline, keeping the following note's left margin free. */
+  private contourWidth(): number {
+    const width = this.getWidth();
+    if (!this.note?.preFormatted || !this.note.getStave()) return width;
+    const tick = this.note.getTickContext();
+    const voice = Object.entries(tick.getTickablesByVoice()).find(([, note]) => note === this.note)?.[0];
+    if (voice === undefined) return width;
+    let available = this.note.checkStave().getNoteEndX() - this.computeX().x;
+    for (const later of tick.tContexts) {
+      if (later.getTickID() <= tick.getTickID()) continue;
+      const next = later.getTickablesByVoice()[voice];
+      if (!next || next.shouldIgnoreTicks()) continue;
+      available = Math.min(available, later.getX() - tick.getX() - later.getMetrics().totalLeftPx);
+    }
+    return Math.max(width, available - 8);
+  }
+
   /** The annotation baseline is the bottom of the contour, including its arrow. */
   override getTextInk(x: number, y: number): BoundingBox {
     const height = this.getLayoutHeight();
-    return new BoundingBox(x + this.xShift, y + this.yShift - height, this.getWidth(), height);
+    return new BoundingBox(x + this.xShift, y + this.yShift - height, this.contourWidth(), height);
   }
 
   override getBoundingBox(): BoundingBox {

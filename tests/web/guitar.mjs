@@ -1,5 +1,6 @@
 // Exercise the three playable guide scores on both renderers and verify their musical identities.
 import assert from 'node:assert/strict';
+import { testGuitarGestures } from './guitar-gestures.mjs';
 import { guitar } from '../../guide/catalog/guitar.mjs';
 
 const studies = ['rasgueado-golpe', 'bossa-anticipation', 'string-mute-bend'];
@@ -155,6 +156,7 @@ export async function guitarStudies(context) {
     await page.goto('http://score.test/empty');
     await page.addScriptTag({ path: 'build/cjs/vexflow-debug.js' });
     await page.evaluate(async () => Promise.all([...document.fonts].map((f) => f.load())));
+    await testGuitarGestures(page);
     const checks = await page.evaluate(contracts);
     assert.deepEqual(checks.offsets, ['0/1', '1/16', '1/8', '1/4']);
     assert.deepEqual(checks.invalid, [...Array(6).fill('BadArguments'), ...Array(4).fill('BadContinuousScore')]);

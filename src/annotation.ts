@@ -304,6 +304,11 @@ export class Annotation extends Modifier {
       const ys: number[] = note.getYs();
       y = ys.reduce((a, b) => (a > b ? a : b));
       y += (this.textLine + 1) * Tables.STAVE_LINE_DISTANCE + textHeight;
+      if (isTabNote(note)) {
+        // The unplayed strings below the chord use the actual TAB spacing. Extra text rows still use text spacing.
+        const unplayed = stave.getNumLines() - note.greatestString();
+        y += unplayed * (stave.getSpacingBetweenLines() - Tables.STAVE_LINE_DISTANCE);
+      }
       if (hasStem && stemDirection === Stem.DOWN) {
         y = Math.max(y, stemExt.topY + textHeight + spacing * this.textLine);
       }
