@@ -235,8 +235,10 @@ export class Bend extends Modifier {
       top = Math.min(top, stave.getYForLine(0));
       if (note.hasStem()) top = Math.min(top, note.getStemExtents().topY);
     }
-    const annotationY = top - (this.textLine + 1) * spacing - 1;
-    const bendHeight = annotationY + 4;
+    const bendHeight = top - (this.textLine + 1) * spacing + 3;
+    // Old-style numerals can descend below the baseline. Keep the arrow fixed and lift the amount clear of its tip.
+    const descent = Math.max(0, ...this.labels.map(({ text }) => text.textMetrics.actualBoundingBoxDescent));
+    const annotationY = bendHeight - Math.max(4, descent + 2.5);
     return { start, annotationY, bendHeight };
   }
 

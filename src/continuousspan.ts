@@ -157,11 +157,20 @@ export function continuationPitch(anchor: SpanAnchor, stave: Stave, index = 0): 
 
 /** Interpolate the two written heads on this staff, so a broken slide keeps its direction across rows. */
 export function glissandoY(span: ResolvedSpan, stave: Stave, progress: number): number {
-  if (progress === 0) return span.first.note.getYs()[span.spec.fromHead ?? 0];
-  if (progress === 1) return span.last.note.getYs()[span.spec.toHead ?? 0];
-  const from = continuationPitch(span.first, stave, span.spec.fromHead);
-  const to = continuationPitch(span.last, stave, span.spec.toHead);
-  return from + progress * (to - from);
+  const first = span.spec.fromHead ?? 0;
+  const last = span.spec.toHead ?? 0;
+  const a = span.first.note.getKeyProps()[first];
+  const b = span.last.note.getKeyProps()[last];
+  // C to C sharp shares a staff position. Tilt the whole line half a space in
+  // the direction of travel, distributing that rise evenly over every row.
+  let tilt = 0;
+  if (a?.intValue !== undefined && b?.intValue !== undefined && a.key[0] === b.key[0] && a.octave === b.octave)
+    tilt = Math.sign(b.intValue - a.intValue) * stave.space(0.5) * (0.5 - progress);
+  if (progress === 0) return span.first.note.getYs()[first] + tilt;
+  if (progress === 1) return span.last.note.getYs()[last] + tilt;
+  const from = continuationPitch(span.first, stave, first);
+  const to = continuationPitch(span.last, stave, last);
+  return from + progress * (to - from) + tilt;
 }
 
 /** Share control geometry between the clearance search and the renderer. */

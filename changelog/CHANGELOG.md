@@ -1,3 +1,11 @@
+# 5.12.0
+
+- **Guitar parts.** Engrave timed bends and tied releases on a pitched staff. H and P appear on the selected slurs, and chromatic slides clear accidentals. String-specific palm muting and let-ring lines continue across system breaks. TAB accepts crescendo and diminuendo wedges, including niente tips. [Continuous layout](https://github.com/vexflow/vexflow/blob/5.12.0/docs/easyscore.md)
+- **Fretted instruments.** Keep the stopped fret and touch point of an artificial octave harmonic on the same string. Describe a tremolo-arm motion with a signed pitch change, an instrument ID and exact timing. [Guitar notation](https://github.com/vexflow/vexflow/blob/5.12.0/docs/vf6/m8-guitar.md)
+- **TAB lettering.** Hammer-ons, pull-offs and slides keep separate connectors. Matching techniques can share one label. The layout measures bend amounts in the selected font and keeps letters clear of nearby amounts and accents. For direct drawing, call `TabTie.layoutLabels()` after formatting. Factory and EasyScore handle this automatically.
+- **Build tools.** Update semver, minimatch and glob. Use Grunt’s built-in file deletion and Node’s recursive copy for release tooling.
+- Browse the [5.12.0 quality report](https://vexflow.com/reports/5.12.0/), [guide](https://vexflow.com/guide/) and [test gallery](https://vexflow.com/tests/).
+
 # 5.11.0
 
 - **Smaller npm download.** The production tarball is 2.33 MiB compressed, down from 11.24 MiB in 5.10.1. TypeScript declarations no longer repeat embedded font data. The tarball includes the production code, types, and license notices.

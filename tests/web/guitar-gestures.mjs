@@ -109,6 +109,12 @@ function renderGestures(canvas) {
   phrase.draw(800);
   const printed = phrase.text.find((t) => t.value === '1.5 st');
   const centered = phrase.peaks.some((x) => Math.abs(x - printed.x - printed.width / 2) < 1);
+  const after = styled.getWidth();
+  const clear = apart(styled.getLabelBounds(), accent.getInkBounds());
+  // A descending numeral must not reach the arrow tip, even when switching faces on a retained score.
+  styled.setFont('Georgia', 18, 'bold');
+  phrase.draw(800);
+  const [arrow, amount] = styled.getTimedInkParts();
   const compact = compose([
     bend(2, [1, 1]),
     plain(5),
@@ -152,10 +158,11 @@ function renderGestures(canvas) {
     partials: partials.every((mark) => Number.isFinite(mark.getLabelBounds().x)),
     bends,
     before,
-    after: styled.getWidth(),
+    after,
     painted: printed.width,
     centered,
-    clear: apart(styled.getLabelBounds(), accent.getInkBounds()),
+    clear,
+    arrowGap: arrow.y - amount.y - amount.h,
     compact: compact.text.filter((t) => ['full', '¾'].includes(t.value)).map((t) => t.value),
     full: apart(full.getLabelBounds(), compactTie.getLabelBounds()),
     prebend: apart(prebend.getLabelBounds(), prePull.getLabelBounds()),
@@ -271,6 +278,7 @@ export async function testGuitarGestures(page) {
     assert.equal(data.slideCount, 1);
     assert.ok(data.partials && data.bends.every(Boolean) && data.full && data.prebend);
     assert.ok(data.before < data.after && data.after >= data.painted && data.centered && data.clear);
+    assert.ok(data.arrowGap >= 1.99);
     assert.deepEqual(data.compact, ['full', '¾']);
     assert.deepEqual(data.cues, ['T.B. −3 st', 'A.H. ◇ 19']);
     assert.ok(data.below);

@@ -1526,8 +1526,18 @@ export class ContinuousLayout {
         x1 -= this.continuationPadding.get(startStaff) ?? 0;
       }
       if (ends) {
-        const head = (s.last.note as StaveNote).getHeadInk()[s.spec.toHead ?? 0];
-        x2 = head.x - endStaff.space(0.3);
+        const arrival = s.last.note as StaveNote;
+        const index = s.spec.toHead ?? 0;
+        const head = arrival.getHeadInk()[index];
+        let edge = head.x;
+        // The sign is part of the arrival. Measure it after spacing, including shared and cautionary glyphs.
+        for (const modifier of arrival.getModifiers()) {
+          if (!(modifier instanceof Accidental)) continue;
+          const ink = modifier.getInkBounds();
+          if (modifier.getIndex() === index || (ink.y < head.y + head.h && ink.y + ink.h > head.y))
+            edge = Math.min(edge, ink.x);
+        }
+        x2 = edge - endStaff.space(0.3);
       }
     }
     if (kind === 'volta') {

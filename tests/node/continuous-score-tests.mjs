@@ -1231,6 +1231,38 @@ test('straight glissandi preserve direction and selected head clearance through 
   }
 });
 
+test('chromatic slides rise or fall and stop before the arrival accidental on every reflow', () => {
+  const measure = (id, key) => ({ voices: [{ notes: [{ id, note: { duration: 'w', keys: [key] } }] }] });
+  for (const [from, to, direction] of [
+    ['c/5', 'c#/5', -1],
+    ['b/4', 'bb/4', 1],
+    ['d/5', 'c#/5', 1],
+  ]) {
+    const { f } = factory();
+    const score = f.EasyScore().compose({
+      sheet: { width: 360 },
+      accidentals: 'key-aware',
+      staves: [{ id: 'lead', time: '4/4', measures: [measure('a', from), measure('b', to)] }],
+      continuous: { spans: [{ id: 'slide', kind: 'glissando', from: 'a', to: 'b' }] },
+    });
+    for (const width of [360, 130, 360]) {
+      score.sheet.setWidth(width);
+      f.draw({ retain: true });
+      const { fragments, diagnostics } = score.sheet.getContinuousLayout();
+      const sign = score
+        .getNote('b')
+        .getModifiers()
+        .find((mark) => mark instanceof VF.Accidental);
+      assert.deepEqual(diagnostics, []);
+      assert.equal(fragments.length, width === 130 ? 2 : 1);
+      assert.ok(fragments.at(-1).x2 <= sign.getInkBounds().x - 2);
+      const slopes = fragments.map((part) => (part.y2 - part.y1) / (part.x2 - part.x1));
+      assert.ok(slopes.every((slope) => Math.sign(slope) === direction));
+      assert.ok(Math.abs(slopes[0] - slopes.at(-1)) < 1e-6);
+    }
+  }
+});
+
 test('wavy glissandi fit whole waves normal to the pitch line through a break and rejoin', () => {
   for (const descending of [false, true]) {
     const source = glissandoStudy(descending);
