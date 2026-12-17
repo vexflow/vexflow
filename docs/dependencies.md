@@ -19,10 +19,13 @@ Keep overrides scoped to the package that needs them. Remove each override when 
 | Parent                                 | Override             | Reason                                                                                  |
 | -------------------------------------- | -------------------- | --------------------------------------------------------------------------------------- |
 | `concurrently`                         | `shell-quote` 1.11.0 | Fix shell parsing vulnerabilities.                                                      |
-| `@typescript-eslint/typescript-estree` | `minimatch` 11.0.8   | Fix denial of service from glob compilation and memory retention in the pattern cache.  |
+| `@typescript-eslint/typescript-estree` | `minimatch` 11.0.13   | Fix denial of service from glob compilation and memory retention in the pattern cache.  |
+| `grunt`                                | `glob` 14.0.9        | Honor ignore patterns in directories with braces. Grunt uses the synchronous API.        |
 | `get-uri`                              | `basic-ftp` 6.2.6    | Fix FTP parser denial of service. Its `Client` methods remain compatible.               |
 
 `basic-ftp` 6 blocks separate transfer hosts by default. Keep that protection enabled. See the [upstream migration note](https://github.com/patrickjuchli/basic-ftp/releases/tag/v6.0.0).
+
+The clean targets use Grunt’s built-in file deletion for fixed paths. Historical release downloads use Node’s recursive copy. This removes two dependencies that pulled in older versions of `glob`.
 
 QUnit 11 shares Puppeteer 25 with the guide browser tests. This removes the older browser downloader and its vulnerable ZIP extractor. Release-it 21 uses current networking dependencies; no global `undici` override is needed.
 

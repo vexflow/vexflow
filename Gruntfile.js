@@ -443,7 +443,13 @@ module.exports = (grunt) => {
   });
 
   grunt.loadNpmTasks('grunt-eslint');
-  grunt.loadNpmTasks('grunt-contrib-clean');
+  // Each clean target names a fixed file or directory. Grunt's built-in
+  // delete handles --no-write and prevents removal outside this checkout.
+  grunt.registerMultiTask('clean', 'Remove generated files.', function () {
+    for (const target of this.data.src) {
+      if (grunt.file.exists(target)) grunt.file.delete(target, { force: false });
+    }
+  });
   grunt.loadNpmTasks('grunt-contrib-copy');
   grunt.loadNpmTasks('grunt-contrib-qunit');
   grunt.loadNpmTasks('grunt-webpack');

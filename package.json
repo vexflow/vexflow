@@ -101,7 +101,6 @@
     "globals": "^16.2.0",
     "grunt": "^1.6.1",
     "grunt-cli": "^1.5.0",
-    "grunt-contrib-clean": "^2.0.1",
     "grunt-contrib-copy": "^1.0.0",
     "grunt-contrib-qunit": "11.0.0",
     "grunt-eslint": "^25.0.0",
@@ -115,7 +114,6 @@
     "prismjs": "1.30.0",
     "puppeteer": "25.17.0",
     "qunit": "^2.24.1",
-    "recursive-copy": "^2.0.14",
     "release-it": "21.1.2",
     "string-replace-loader": "^3.1.0",
     "svg2pdf.js": "^2.5.0",
@@ -178,11 +176,14 @@
     "concurrently": {
       "shell-quote": "1.11.0"
     },
-    "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.8"
-    },
     "get-uri": {
       "basic-ftp": "6.2.6"
+    },
+    "grunt": {
+      "glob": "14.0.9"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.13"
     }
   }
 }
