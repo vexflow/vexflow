@@ -397,10 +397,13 @@ export class StaveTie extends Element {
   /**
    * The box of the curves the tie draws, excluding the optional tie text.  A tie with an end note, a
    * partial tie that runs to or from the stave edge, and a let-ring tie, which covers only the local
-   * curve leaving its selected head, all take their box from the same route parts.
+   * curve leaving its selected head, all take their box from the same route parts.  A tie with no
+   * indexes draws no curves, so its box is getRibbonBounds()'s zero-size box at the tie's start.
    */
   override getBoundingBox(): BoundingBox {
-    return this.getRouteParts().reduce((box, part) => box.mergeWith(part));
+    const parts = this.getRouteParts();
+    if (parts.length === 0) return this.getRibbonBounds();
+    return parts.reduce((box, part) => box.mergeWith(part));
   }
 
   override draw(): boolean {

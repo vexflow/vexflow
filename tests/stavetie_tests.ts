@@ -21,6 +21,7 @@ const StaveTieTests = {
   Start(): void {
     QUnit.module('StaveTie');
     QUnit.test('Bounding box follows the drawn curves', boundingBox);
+    QUnit.test('Bounding box of a tie with no indexes', emptyBoundingBox);
     const run = VexFlowTests.runTests;
     run('Simple StaveTie', simple);
     run('Dashed ties on selected heads', dashedPitchTies);
@@ -274,6 +275,24 @@ function boundingBox(assert: Assert): void {
       `${name}: is beside the heads it ties`
     );
   }
+}
+
+/**
+ * A tie with empty index arrays draws no curves.  Its box is the zero-size box at the tie's start
+ * (getRibbonBounds' fallback) instead of throwing on an empty list of route parts.
+ */
+function emptyBoundingBox(assert: Assert): void {
+  const ctx = new SVGContext(document.createElement('div'));
+  const stave = new Stave(10, 40, 300).setContext(ctx);
+  const notes = [0, 1].map(() => new StaveNote({ keys: ['c/4'], duration: 'h' }).setStave(stave));
+  const voice = new Voice({ numBeats: 4, beatValue: 4 }).addTickables(notes);
+  new Formatter().joinVoices([voice]).formatToStave([voice], stave);
+  const tie = new StaveTie({ firstNote: notes[0], lastNote: notes[1], firstIndexes: [], lastIndexes: [] });
+  tie.setContext(ctx).draw();
+  assert.equal(tie.getRouteParts().length, 0, 'no curves are drawn');
+  const box = tie.getBoundingBox();
+  assert.deepEqual([box.w, box.h], [0, 0], 'the box has zero width and height');
+  assert.deepEqual([box.x, box.y], [tie.getFirstX(), tie.getFirstYs()[0]], 'at the start of the tie');
 }
 
 VexFlowTests.register(StaveTieTests);
