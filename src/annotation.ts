@@ -87,19 +87,22 @@ export class Annotation extends Modifier {
 
       const note = annotation.checkAttachedNote();
       const glyphWidth = note.getGlyphWidth();
-      // Get the text width from the font metrics.
-      const textWidth = annotation.getWidth() + 2 * annotation.connectorPadding;
-      if (annotation.horizontalJustification === AnnotationHorizontalJustify.RIGHT) {
-        maxLeftGlyphWidth = Math.max(glyphWidth, maxLeftGlyphWidth);
-        leftWidth = Math.max(leftWidth, textWidth) + Annotation.minAnnotationPadding;
-      } else if (annotation.horizontalJustification === AnnotationHorizontalJustify.LEFT) {
-        maxRightGlyphWidth = Math.max(glyphWidth, maxRightGlyphWidth);
-        rightWidth = Math.max(rightWidth, textWidth);
-      } else {
-        leftWidth = Math.max(leftWidth, textWidth / 2) + Annotation.minAnnotationPadding;
-        rightWidth = Math.max(rightWidth, textWidth / 2);
-        maxLeftGlyphWidth = Math.max(glyphWidth / 2, maxLeftGlyphWidth);
-        maxRightGlyphWidth = Math.max(glyphWidth / 2, maxRightGlyphWidth);
+      // An annotation that doesn't report its width leaves the spacing around its note alone.
+      if (annotation.getReportWidth()) {
+        // Get the text width from the font metrics.
+        const textWidth = annotation.getWidth() + 2 * annotation.connectorPadding;
+        if (annotation.horizontalJustification === AnnotationHorizontalJustify.RIGHT) {
+          maxLeftGlyphWidth = Math.max(glyphWidth, maxLeftGlyphWidth);
+          leftWidth = Math.max(leftWidth, textWidth) + Annotation.minAnnotationPadding;
+        } else if (annotation.horizontalJustification === AnnotationHorizontalJustify.LEFT) {
+          maxRightGlyphWidth = Math.max(glyphWidth, maxRightGlyphWidth);
+          rightWidth = Math.max(rightWidth, textWidth);
+        } else {
+          leftWidth = Math.max(leftWidth, textWidth / 2) + Annotation.minAnnotationPadding;
+          rightWidth = Math.max(rightWidth, textWidth / 2);
+          maxLeftGlyphWidth = Math.max(glyphWidth / 2, maxLeftGlyphWidth);
+          maxRightGlyphWidth = Math.max(glyphWidth / 2, maxRightGlyphWidth);
+        }
       }
 
       const stave: Stave | undefined = note.getStave();
@@ -178,6 +181,12 @@ export class Annotation extends Modifier {
   protected verticalJustification: AnnotationVerticalJustify;
   /** Optional absolute baseline for lyrics aligned across a stave or system. */
   protected textBaseline?: number;
+  /**
+   * Whether the text's width counts when notes are spaced.  When false, the annotation is drawn as
+   * usual but `format` leaves it out of the note's left and right widths, so a long annotation (a lyric
+   * the application spaces itself, say) doesn't push the notes apart.
+   */
+  protected reportWidth: boolean = true;
 
   /**
    * Annotations inherit from `Modifier` and is positioned correctly when
@@ -206,6 +215,20 @@ export class Annotation extends Modifier {
   /** Get the annotation's position relative to the note. */
   getVerticalJustification(): AnnotationVerticalJustify {
     return this.verticalJustification;
+  }
+
+  /**
+   * Set whether the text's width counts when notes are spaced (default true).  With false, the
+   * annotation doesn't widen the space around its note.
+   */
+  setReportWidth(reportWidth: boolean): this {
+    this.reportWidth = reportWidth;
+    return this;
+  }
+
+  /** Whether the text's width counts when notes are spaced. */
+  getReportWidth(): boolean {
+    return this.reportWidth;
   }
 
   /**

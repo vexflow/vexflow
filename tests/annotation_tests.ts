@@ -33,6 +33,7 @@ const AnnotationTests = {
   Start(): void {
     QUnit.module('Annotation');
     QUnit.test('computedPositions', computedPositions);
+    QUnit.test('reportWidth', reportWidth);
     const run = VexFlowTests.runTests;
     run('Bounding Box', placement, { drawBoundingBox: true });
     run('Placement', placement, { drawBoundingBox: false });
@@ -500,6 +501,31 @@ VexFlowTests.register(AnnotationTests);
 export { AnnotationTests };
 
 /** Layout queries match drawing, and callers can override a single axis. */
+/**
+ * An annotation with reportWidth false doesn't widen the space around its note: the notes are placed
+ * as if it weren't there, while one that reports its width pushes the next note along.
+ */
+function reportWidth(assert: Assert): void {
+  const secondNoteX = (report: boolean | undefined): number => {
+    const ctx = new VexFlow.SVGContext(document.createElement('div'));
+    const stave = new Stave(10, 20, 500).setContext(ctx);
+    const first = new StaveNote({ keys: ['c/4'], duration: '16' }).setStave(stave);
+    const second = new StaveNote({ keys: ['d/4'], duration: '16' }).setStave(stave);
+    if (report !== undefined) {
+      const annotation = new Annotation('a very long lyric syllable').setReportWidth(report);
+      assert.equal(annotation.getReportWidth(), report);
+      first.addModifier(annotation, 0);
+    }
+    const voice = new Voice({ numBeats: 1, beatValue: 8 }).addTickables([first, second]);
+    new Formatter().joinVoices([voice]).format([voice]);
+    return second.getTickContext().getX();
+  };
+  assert.equal(new Annotation('x').getReportWidth(), true, 'the width counts by default');
+  const plain = secondNoteX(undefined);
+  assert.equal(secondNoteX(false), plain, "an annotation that leaves its width out doesn't move the next note");
+  assert.ok(secondNoteX(true) > plain, 'an annotation that reports its width moves the next note');
+}
+
 function computedPositions(assert: Assert): void {
   const ctx = new VexFlow.SVGContext(document.createElement('div'));
   const stave = new Stave(10, 20, 500).setContext(ctx);
