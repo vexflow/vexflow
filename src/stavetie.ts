@@ -394,9 +394,12 @@ export class StaveTie extends Element {
     }
   }
 
-  /** A let-ring tie occupies only the local curve leaving its selected head. */
+  /**
+   * The box of the curves the tie draws, excluding the optional tie text.  A tie with an end note, a
+   * partial tie that runs to or from the stave edge, and a let-ring tie, which covers only the local
+   * curve leaving its selected head, all take their box from the same route parts.
+   */
   override getBoundingBox(): BoundingBox {
-    if (this.notes.laissezVibrer === undefined) return super.getBoundingBox();
     return this.getRouteParts().reduce((box, part) => box.mergeWith(part));
   }
 
