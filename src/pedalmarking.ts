@@ -272,10 +272,12 @@ export class PedalMarking extends Element {
       } else {
         // Get the current note index and the total notes in the associated voice
         const noteEndX = this.releaseX(note);
-        // Draw end bracket
+        const cornerX = nextNoteIsSame ? x - 5 : noteEndX - 5;
+        // Draw end bracket.  When the depress text and its margin reach past the release corner, the
+        // horizontal segment has zero length instead of running backwards; the hook stays in place.
         ctx.beginPath();
-        ctx.moveTo(prevX, prevY);
-        ctx.lineTo(nextNoteIsSame ? x - 5 : noteEndX - 5, y);
+        ctx.moveTo(Math.min(prevX, cornerX), prevY);
+        ctx.lineTo(cornerX, y);
         // No shift if next note is the same
         ctx.lineTo(nextNoteIsSame ? x : noteEndX - 5, y - this.renderOptions.bracketHeight);
         ctx.stroke();

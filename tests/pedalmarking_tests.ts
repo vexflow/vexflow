@@ -188,10 +188,10 @@ const customTest2 = createTest((factory, notes0, notes1) => {
 VexFlowTests.register(PedalMarkingTests);
 export { PedalMarkingTests };
 
-/** Pedal changes clear annotations on intermediate notes before those notes draw. */
 /**
- * Depress text wider than the space to the next note draws (the text and bracket overlap a little)
- * instead of throwing; notes out of order still throw.
+ * Depress text wider than the space to the next note draws instead of throwing; notes out of order
+ * still throw.  The bracket's horizontal segment never runs backwards: it has zero length when the text
+ * and its margin reach past the release corner, and the release hook stays at the end of the note.
  */
 function textWiderThanNoteGap(assert: Assert): void {
   const V = VexFlow;
@@ -209,11 +209,23 @@ function textWiderThanNoteGap(assert: Assert): void {
   );
   pedal.draw();
   assert.ok(pedal.isRendered(), 'the pedal marking is drawn');
+  // the release bracket: from the end of the text (or the corner), along the baseline, then up the hook
+  const paths = Array.from(ctx.svg.querySelectorAll('path')).map((path) => path.getAttribute('d') ?? '');
+  const release = paths
+    .map((d) => Array.from(d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g), (m) => ({ x: Number(m[1]), y: Number(m[2]) })))
+    .find((points) => points.length === 3);
+  assert.ok(release, 'the release bracket is drawn');
+  const [start, corner, hook] = release!;
+  assert.ok(corner.x >= start.x, `the horizontal segment doesn't run backwards (${start.x} to ${corner.x})`);
+  assert.equal(start.x, corner.x, 'it has zero length when the text reaches past the corner');
+  assert.equal(hook.x, corner.x, 'the release hook rises from the corner');
+  assert.ok(hook.y < corner.y, 'the hook goes up');
   const backwards = new V.PedalMarking([notes[3], notes[1]]).setType('bracket');
   backwards.setContext(ctx);
   assert.throws(() => backwards.draw(), /InvalidConfiguration/, 'notes out of order still throw');
 }
 
+/** Pedal changes clear annotations on intermediate notes before those notes draw. */
 function annotationClearance(assert: Assert): void {
   const V = VexFlow;
   const stave = new V.Stave(20, 60, 600);
