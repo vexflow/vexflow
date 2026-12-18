@@ -54,6 +54,8 @@
       "constructor(text: string)",
       "setVerticalJustification(just: string | AnnotationVerticalJustify): this",
       "getVerticalJustification(): AnnotationVerticalJustify",
+      "setReportWidth(reportWidth: boolean): this",
+      "getReportWidth(): boolean",
       "getJustification(): AnnotationHorizontalJustify",
       "setJustification(just: string | AnnotationHorizontalJustify): this",
       "phraseManaged",
