@@ -15,6 +15,7 @@ const PedalMarkingTests = {
   Start(): void {
     QUnit.module('PedalMarking');
     QUnit.test('annotationClearance', annotationClearance);
+    QUnit.test('textWiderThanNoteGap', textWiderThanNoteGap);
 
     const run = VexFlowTests.runTests;
     run('Harp pedal changes at a rest and entrance', harpPedalChanges);
@@ -188,6 +189,31 @@ VexFlowTests.register(PedalMarkingTests);
 export { PedalMarkingTests };
 
 /** Pedal changes clear annotations on intermediate notes before those notes draw. */
+/**
+ * Depress text wider than the space to the next note draws (the text and bracket overlap a little)
+ * instead of throwing; notes out of order still throw.
+ */
+function textWiderThanNoteGap(assert: Assert): void {
+  const V = VexFlow;
+  const ctx = new V.SVGContext(document.createElement('div'));
+  const stave = new V.Stave(10, 20, 120).setContext(ctx);
+  const notes = Array.from({ length: 8 }, () => new StaveNote({ keys: ['c/4'], duration: '32' }).setStave(stave));
+  const voice = new V.Voice({ numBeats: 1, beatValue: 4 }).addTickables(notes);
+  new V.Formatter().joinVoices([voice]).formatToStave([voice], stave);
+  const pedal = new V.PedalMarking([notes[0], notes[1]]).setType('mixed');
+  pedal.setCustomText('Pedale con sordina');
+  pedal.setContext(ctx);
+  assert.ok(
+    ctx.measureText('Pedale con sordina').width > notes[1].getAbsoluteX() - notes[0].getAbsoluteX(),
+    'the text is wider than the space to the next note'
+  );
+  pedal.draw();
+  assert.ok(pedal.isRendered(), 'the pedal marking is drawn');
+  const backwards = new V.PedalMarking([notes[3], notes[1]]).setType('bracket');
+  backwards.setContext(ctx);
+  assert.throws(() => backwards.draw(), /InvalidConfiguration/, 'notes out of order still throw');
+}
+
 function annotationClearance(assert: Assert): void {
   const V = VexFlow;
   const stave = new V.Stave(20, 60, 600);
