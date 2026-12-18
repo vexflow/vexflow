@@ -512,7 +512,7 @@ function reportWidth(assert: Assert): void {
     const first = new StaveNote({ keys: ['c/4'], duration: '16' }).setStave(stave);
     const second = new StaveNote({ keys: ['d/4'], duration: '16' }).setStave(stave);
     if (report !== undefined) {
-      const annotation = new Annotation('a very long lyric syllable').setReportWidth(report);
+      const annotation = new Annotation('prepare mute change').setReportWidth(report);
       assert.equal(annotation.getReportWidth(), report);
       first.addModifier(annotation, 0);
     }

@@ -183,8 +183,10 @@ export class Annotation extends Modifier {
   protected textBaseline?: number;
   /**
    * Whether the text's width counts when notes are spaced.  When false, the annotation is drawn as
-   * usual but `format` leaves it out of the note's left and right widths, so a long annotation (a lyric
-   * the application spaces itself, say) doesn't push the notes apart.
+   * usual but `format` leaves it out of the note's left and right widths, so it doesn't push the notes
+   * apart.  An annotation is sometimes a message to the player that starts at one note but runs past
+   * it, such as "listen to violins" or "prepare mute change"; spacing the notes around it would pull
+   * the measure out of shape.  Lyrics usually should be spaced around, which is the default.
    */
   protected reportWidth: boolean = true;
 
@@ -219,7 +221,8 @@ export class Annotation extends Modifier {
 
   /**
    * Set whether the text's width counts when notes are spaced (default true).  With false, the
-   * annotation doesn't widen the space around its note.
+   * annotation doesn't widen the space around its note: for a message to the player that starts at the
+   * note but isn't about it alone, such as "listen to violins".
    */
   setReportWidth(reportWidth: boolean): this {
     this.reportWidth = reportWidth;
