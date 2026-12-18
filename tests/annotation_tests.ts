@@ -500,7 +500,6 @@ function tabNotes(options: TestOptions, contextBuilder: ContextBuilder): void {
 VexFlowTests.register(AnnotationTests);
 export { AnnotationTests };
 
-/** Layout queries match drawing, and callers can override a single axis. */
 /**
  * An annotation with reportWidth false doesn't widen the space around its note: the notes are placed
  * as if it weren't there, while one that reports its width pushes the next note along.
@@ -526,6 +525,7 @@ function reportWidth(assert: Assert): void {
   assert.ok(secondNoteX(true) > plain, 'an annotation that reports its width moves the next note');
 }
 
+/** Layout queries match drawing, and callers can override a single axis. */
 function computedPositions(assert: Assert): void {
   const ctx = new VexFlow.SVGContext(document.createElement('div'));
   const stave = new Stave(10, 20, 500).setContext(ctx);
