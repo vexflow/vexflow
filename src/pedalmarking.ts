@@ -221,6 +221,9 @@ export class PedalMarking extends Element {
     let isPedalDepressed = false;
     let prevX: number;
     let prevY: number;
+    // The previous note's own x.  prevX also includes the width of depress text, which may reach past
+    // the next note when the notes are close together; that isn't an error.
+    let prevNoteX: number | undefined;
     let textWidth = 0;
     const baselines = new Map(this.notes.map((note) => [note.checkStave(), 0]));
     for (const stave of baselines.keys()) baselines.set(stave, this.getYForStave(stave));
@@ -235,9 +238,10 @@ export class PedalMarking extends Element {
       const y = baselines.get(note.checkStave())!;
 
       // Throw if current note is positioned before the previous note
-      if (x < prevX) {
+      if (prevNoteX !== undefined && x < prevNoteX) {
         throw new RuntimeError('InvalidConfiguration', 'The notes provided must be in order of ascending x positions');
       }
+      prevNoteX = x;
 
       // Determine if the previous or next note are the same
       // as the current note. We need to keep track of this for
@@ -268,10 +272,12 @@ export class PedalMarking extends Element {
       } else {
         // Get the current note index and the total notes in the associated voice
         const noteEndX = this.releaseX(note);
-        // Draw end bracket
+        const cornerX = nextNoteIsSame ? x - 5 : noteEndX - 5;
+        // Draw end bracket.  When the depress text and its margin reach past the release corner, the
+        // horizontal segment has zero length instead of running backwards; the hook stays in place.
         ctx.beginPath();
-        ctx.moveTo(prevX, prevY);
-        ctx.lineTo(nextNoteIsSame ? x - 5 : noteEndX - 5, y);
+        ctx.moveTo(Math.min(prevX, cornerX), prevY);
+        ctx.lineTo(cornerX, y);
         // No shift if next note is the same
         ctx.lineTo(nextNoteIsSame ? x : noteEndX - 5, y - this.renderOptions.bracketHeight);
         ctx.stroke();

@@ -15,6 +15,7 @@ const PedalMarkingTests = {
   Start(): void {
     QUnit.module('PedalMarking');
     QUnit.test('annotationClearance', annotationClearance);
+    QUnit.test('textWiderThanNoteGap', textWiderThanNoteGap);
 
     const run = VexFlowTests.runTests;
     run('Harp pedal changes at a rest and entrance', harpPedalChanges);
@@ -186,6 +187,43 @@ const customTest2 = createTest((factory, notes0, notes1) => {
 
 VexFlowTests.register(PedalMarkingTests);
 export { PedalMarkingTests };
+
+/**
+ * Depress text wider than the space to the next note draws instead of throwing; notes out of order
+ * still throw.  The bracket's horizontal segment never runs backwards: it has zero length when the text
+ * and its margin reach past the release corner, and the release hook stays at the end of the note.
+ */
+function textWiderThanNoteGap(assert: Assert): void {
+  const V = VexFlow;
+  const ctx = new V.SVGContext(document.createElement('div'));
+  const stave = new V.Stave(10, 20, 120).setContext(ctx);
+  const notes = Array.from({ length: 8 }, () => new StaveNote({ keys: ['c/4'], duration: '32' }).setStave(stave));
+  const voice = new V.Voice({ numBeats: 1, beatValue: 4 }).addTickables(notes);
+  new V.Formatter().joinVoices([voice]).formatToStave([voice], stave);
+  const pedal = new V.PedalMarking([notes[0], notes[1]]).setType('mixed');
+  pedal.setCustomText('Pedale con sordina');
+  pedal.setContext(ctx);
+  assert.ok(
+    ctx.measureText('Pedale con sordina').width > notes[1].getAbsoluteX() - notes[0].getAbsoluteX(),
+    'the text is wider than the space to the next note'
+  );
+  pedal.draw();
+  assert.ok(pedal.isRendered(), 'the pedal marking is drawn');
+  // the release bracket: from the end of the text (or the corner), along the baseline, then up the hook
+  const paths = Array.from(ctx.svg.querySelectorAll('path')).map((path) => path.getAttribute('d') ?? '');
+  const release = paths
+    .map((d) => Array.from(d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g), (m) => ({ x: Number(m[1]), y: Number(m[2]) })))
+    .find((points) => points.length === 3);
+  assert.ok(release, 'the release bracket is drawn');
+  const [start, corner, hook] = release!;
+  assert.ok(corner.x >= start.x, `the horizontal segment doesn't run backwards (${start.x} to ${corner.x})`);
+  assert.equal(start.x, corner.x, 'it has zero length when the text reaches past the corner');
+  assert.equal(hook.x, corner.x, 'the release hook rises from the corner');
+  assert.ok(hook.y < corner.y, 'the hook goes up');
+  const backwards = new V.PedalMarking([notes[3], notes[1]]).setType('bracket');
+  backwards.setContext(ctx);
+  assert.throws(() => backwards.draw(), /InvalidConfiguration/, 'notes out of order still throw');
+}
 
 /** Pedal changes clear annotations on intermediate notes before those notes draw. */
 function annotationClearance(assert: Assert): void {
