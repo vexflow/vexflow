@@ -5,15 +5,23 @@
 
 import { TestOptions, VexFlowTests } from './vexflow_test_helpers';
 
+import { BoundingBox } from '../src/boundingbox';
 import { BuilderOptions } from '../src/easyscore';
 import { Factory } from '../src/factory';
+import { Formatter } from '../src/formatter';
 import { Stave } from '../src/stave';
+import { StaveNote } from '../src/stavenote';
+import { StaveTie } from '../src/stavetie';
 import { Stem } from '../src/stem';
 import { StemmableNote } from '../src/stemmablenote';
+import { SVGContext } from '../src/svgcontext';
+import { Voice } from '../src/voice';
 
 const StaveTieTests = {
   Start(): void {
     QUnit.module('StaveTie');
+    QUnit.test('Bounding box follows the drawn curves', boundingBox);
+    QUnit.test('Bounding box of a tie with no indexes', emptyBoundingBox);
     const run = VexFlowTests.runTests;
     run('Simple StaveTie', simple);
     run('Dashed ties on selected heads', dashedPitchTies);
@@ -225,6 +233,66 @@ function localTies(options: TestOptions): void {
       'ordinary partial tie reaches the edge'
     );
   }
+}
+
+/**
+ * Every tie's bounding box is the box of the curves it draws: a tie between two notes (one curve per
+ * tied head), a partial tie to the stave edge, and a partial tie from the stave edge.  The box spans
+ * the tie's x range and the heads it joins, and is not the empty Element box at (0, 0).
+ */
+function boundingBox(assert: Assert): void {
+  const ctx = new SVGContext(document.createElement('div'));
+  const stave = new Stave(10, 40, 300).setContext(ctx);
+  const chord = () => new StaveNote({ keys: ['c/4', 'e/4'], duration: 'q', stemDirection: 1 }).setStave(stave);
+  const notes = [chord(), chord(), chord(), chord()];
+  const voice = new Voice({ numBeats: 4, beatValue: 4 }).addTickables(notes);
+  new Formatter().joinVoices([voice]).formatToStave([voice], stave);
+  const ties: [string, StaveTie][] = [
+    [
+      'tie between two notes',
+      new StaveTie({ firstNote: notes[0], lastNote: notes[1], firstIndexes: [0, 1], lastIndexes: [0, 1] }),
+    ],
+    ['tie to the stave edge', new StaveTie({ firstNote: notes[3], firstIndexes: [1] })],
+    ['tie from the stave edge', new StaveTie({ lastNote: notes[2], lastIndexes: [0] })],
+  ];
+  for (const [name, tie] of ties) {
+    tie.setContext(ctx).draw();
+    const box = tie.getBoundingBox();
+    const curves = tie.getRouteParts().reduce((all: BoundingBox, part) => all.mergeWith(part));
+    assert.deepEqual(
+      [box.x, box.y, box.w, box.h],
+      [curves.x, curves.y, curves.w, curves.h],
+      `${name}: the drawn curves`
+    );
+    const { firstXShift, lastXShift } = tie.renderOptions;
+    assert.equal(box.x, tie.getFirstX() + firstXShift, `${name}: starts where the tie starts`);
+    assert.equal(box.x + box.w, tie.getLastX() + lastXShift, `${name}: ends where the tie ends`);
+    const ys = [...tie.getFirstYs(), ...tie.getLastYs()];
+    const yShift = tie.renderOptions.yShift * tie.getDirection();
+    assert.ok(box.h > 0, `${name}: has height`);
+    assert.ok(
+      ys.some((y) => y + yShift >= box.y && y + yShift <= box.y + box.h),
+      `${name}: is beside the heads it ties`
+    );
+  }
+}
+
+/**
+ * A tie with empty index arrays draws no curves.  Its box is the zero-size box at the tie's start
+ * (getRibbonBounds' fallback) instead of throwing on an empty list of route parts.
+ */
+function emptyBoundingBox(assert: Assert): void {
+  const ctx = new SVGContext(document.createElement('div'));
+  const stave = new Stave(10, 40, 300).setContext(ctx);
+  const notes = [0, 1].map(() => new StaveNote({ keys: ['c/4'], duration: 'h' }).setStave(stave));
+  const voice = new Voice({ numBeats: 4, beatValue: 4 }).addTickables(notes);
+  new Formatter().joinVoices([voice]).formatToStave([voice], stave);
+  const tie = new StaveTie({ firstNote: notes[0], lastNote: notes[1], firstIndexes: [], lastIndexes: [] });
+  tie.setContext(ctx).draw();
+  assert.equal(tie.getRouteParts().length, 0, 'no curves are drawn');
+  const box = tie.getBoundingBox();
+  assert.deepEqual([box.w, box.h], [0, 0], 'the box has zero width and height');
+  assert.deepEqual([box.x, box.y], [tie.getFirstX(), tie.getFirstYs()[0]], 'at the start of the tie');
 }
 
 VexFlowTests.register(StaveTieTests);
