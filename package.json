@@ -144,6 +144,8 @@
     "tests:upload": "node tools/tests-site.mjs upload",
     "tests:test": "node --test tools/site-deployments.test.mjs tools/whatsnew/upload.test.mjs tools/tests-site.test.mjs",
     "test:easyscore-package": "grunt build:esm build:types webpack:prod && node tools/easyscore-package-check.mjs",
+    "test:debug-package": "node tools/pack-debug.mjs --test",
+    "pack:debug": "node tools/pack-debug.mjs",
     "guide": "node guide/cli.mjs serve",
     "guide:build": "node guide/cli.mjs build",
     "guide:test": "node guide/test.mjs",

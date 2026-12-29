@@ -1,6 +1,7 @@
 // Release entry points shared by the staged GitHub workflow and the legacy Grunt release hook.
 import { execFileSync } from 'node:child_process';
-import { access } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { access, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { buildReport, git, output, releaseRevision, root } from './build.mjs';
 import { uploadReport } from './upload.mjs';
@@ -19,15 +20,32 @@ export function verifyPublishedTag({ tag, commit }, repository = 'https://github
     throw Error(`Push release tag ${tag} at ${commit} before publishing its report.`);
 }
 
+/** Only attach the debug package when the release checksums explicitly include it. */
+export async function releaseAssets(directory, version) {
+  const sums = join(directory, 'SHA256SUMS');
+  const production = join(directory, `vexflow-${version}.tgz`);
+  await access(production);
+  const debug = `vexflow-debug-${version}.tgz`;
+  const lines = (await readFile(sums, 'utf8')).split(/\r?\n/);
+  const line = lines.find((entry) => entry.endsWith('  ' + debug));
+  if (!line) return [production, sums];
+
+  const file = join(directory, debug);
+  const digest = createHash('sha256')
+    .update(await readFile(file))
+    .digest('hex');
+  if (line !== digest + '  ' + debug) throw Error('Checksum mismatch for ' + debug);
+  return [production, file, sums];
+}
+
 /** Upload the report for the tagged revision before making a staged GitHub release public. */
 export async function publishRelease(tag, { github = false, dryRun = false } = {}) {
   const release = releaseRevision(tag);
   const { commit, version } = release;
   const directory = join(root, 'releases', version);
   const notes = join(directory, 'notes.md');
-  const tarball = join(directory, `vexflow-${version}.tgz`);
-  const sums = join(directory, 'SHA256SUMS');
-  if (github) await Promise.all([notes, tarball, sums].map((file) => access(file)));
+  const assets = github ? await releaseAssets(directory, version) : [];
+  if (github) await access(notes);
   if (!dryRun) verifyPublishedTag(release);
   await buildReport(release);
   await uploadReport({ directory: output, commit, dryRun });
@@ -44,10 +62,9 @@ export async function publishRelease(tag, { github = false, dryRun = false } = {
       `VexFlow ${version}`,
       '--notes-file',
       notes,
-      tarball,
-      sums,
+      ...assets,
     ];
-    if (dryRun) console.log(`Dry run: create GitHub release ${tag} with its tarball and checksum file.`);
+    if (dryRun) console.log(`Dry run: create GitHub release ${tag} with ${assets.join(', ')}.`);
     else execFileSync('gh', args, { cwd: root, stdio: 'inherit' });
   }
 }

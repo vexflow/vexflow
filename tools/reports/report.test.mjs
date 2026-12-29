@@ -10,7 +10,7 @@ import { summarizeFile } from './coverage.mjs';
 import { archivePage, commitPage, readEntries } from './html.mjs';
 import { measurements, readReport, releaseHistory } from './history.mjs';
 import { dependencies, sourceMetrics } from './metrics.mjs';
-import { verifyPublishedTag } from './release.mjs';
+import { releaseAssets, verifyPublishedTag } from './release.mjs';
 import { uploadReport } from './upload.mjs';
 
 const destination = 'gs://test-bucket/reports/';
@@ -181,6 +181,23 @@ test('first publication creates the archive; unreadable history stops an update'
   files.set(destination + 'index.html', { generation: 2, html: 'invalid' });
   await assert.rejects(uploadReport(options), /metadata/);
   assert.equal(files.get(destination + 'index.html').html, 'invalid');
+});
+
+test('release assets include a verified debug package only when staged in SHA256SUMS', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'vf-release-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const production = join(directory, 'vexflow-5.12.0.tgz');
+  const debug = join(directory, 'vexflow-debug-5.12.0.tgz');
+  const sums = join(directory, 'SHA256SUMS');
+  await writeFile(production, 'production');
+  await writeFile(debug, 'abc');
+  await writeFile(sums, '');
+  assert.deepEqual(await releaseAssets(directory, '5.12.0'), [production, sums]);
+
+  await writeFile(sums, 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  vexflow-debug-5.12.0.tgz\n');
+  assert.deepEqual(await releaseAssets(directory, '5.12.0'), [production, debug, sums]);
+  await writeFile(debug, 'changed');
+  await assert.rejects(releaseAssets(directory, '5.12.0'), /Checksum mismatch/);
 });
 
 test('release reports resolve the tag even after HEAD moves and reject mismatched package versions', async (t) => {
