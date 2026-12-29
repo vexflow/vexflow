@@ -97,6 +97,21 @@ Each standalone script exposes the global `VexFlow`. Load a single file, for exa
 
 For the current demos and browser tests, open the [hosted test gallery](https://vexflow.com/tests/). For a specific release, check out its Git tag, run `npm ci` and `npm start`, and follow [Browse the visual tests](#browse-the-visual-tests). This produces the debug bundles, source maps, and examples previously available through npm CDN paths such as `tests/flow.html`.
 
+### Debug VexFlow in an application
+
+The separate `vexflow-debug` package has the same entry points, declarations and fonts as the matching `vexflow` release. Every JavaScript file has an external source map with the TypeScript source embedded. The production package excludes these maps.
+
+To keep existing imports such as `vexflow/bravura`, install the debug package under the name `vexflow` in a development checkout. Choose the version your application uses.
+
+```sh
+npm install --no-save vexflow@npm:vexflow-debug@5.12.0
+node --enable-source-maps app.mjs
+```
+
+Run `npm ci` to restore the dependencies in your lockfile. You can also import directly from `vexflow-debug`, `vexflow-debug/core` or `vexflow-debug/bravura`. Use a single copy throughout the application.
+
+For a standalone script, use `https://cdn.jsdelivr.net/npm/vexflow-debug@5.12.0/build/cjs/vexflow.js`. If you host it yourself, serve the matching `.js.map` beside the script. Bundlers need to consume dependency source maps to preserve them in your application.
+
 ## Test locally
 
 Run the same checks as CI, in order:
@@ -108,6 +123,7 @@ npm test
 npm run explorer:test
 npm run tests:test
 npm run test:easyscore-package
+npm run test:debug-package
 npm run guide:test
 ```
 
@@ -115,6 +131,7 @@ npm run guide:test
 - `explorer:test` checks that the retired URL publishes only its guide notice.
 - `tests:test` builds and checks the standalone test gallery and its upload behavior.
 - `test:easyscore-package` installs the actual tarball into a temporary consumer, checks its contents and 2.5 MiB compressed size budget, then exercises ESM, CommonJS, strict TypeScript, and each standalone script in Chrome.
+- `test:debug-package` builds committed HEAD in isolation, runs the same consumer tests, and checks that stack traces resolve to the original TypeScript lines. It discards the test tarball.
 - `guide:test` checks lesson routes, all editable examples, mobile layout, exports, and upload behavior.
 - Upload tests use a fake cloud command. They do not publish anything.
 
@@ -162,7 +179,7 @@ For a comparison against a release, fetch the Git tags and run `npx grunt get:re
 
 ## Release a version
 
-These steps prepare a GitHub release and its npm tarball. npm publishing is a separate step below.
+These steps prepare a GitHub release and its production and debug tarballs. npm publishing is a separate step below.
 
 You need repository write access and the [GitHub CLI](https://cli.github.com/). Start from a clean `main` checkout whose `origin` is `vexflow/vexflow`:
 
@@ -228,47 +245,47 @@ release_smoke=$(mktemp -d)
 
 Check that both outputs show the expected version and release commit. For API changes, also exercise the affected API and declarations in a consumer project.
 
-Create a checksum:
-
-```sh
-(
-  cd "releases/$release_version"
-  shasum -a 256 "vexflow-$release_version.tgz" > SHA256SUMS
-)
-```
-
 ### Tag and publish the GitHub release
 
 Write short release notes to `releases/$release_version/notes.md`. Include the changes, validation, the report link (`https://vexflow.com/reports/<release-commit>/`), and whether npm publication is still pending. `releases/` is ignored by Git.
 
-Tags use the version number without a `v` prefix:
+Create the tag without a `v` prefix. Build the debug package from that tag so both packages identify the same commit. The pack command tests the tarball in a temporary consumer before saving it under `releases/` and does not publish anything.
 
 ```sh
 git tag -a "$release_version" "$release_commit" -m "VexFlow $release_version"
+npm run pack:debug -- "$release_version"
+(
+  cd "releases/$release_version"
+  shasum -a 256 "vexflow-$release_version.tgz" "vexflow-debug-$release_version.tgz" > SHA256SUMS
+)
 git push origin "refs/tags/$release_version"
 npm run release:github -- "$release_version"
 ```
 
-This command checks the tag’s package version, builds and uploads the tagged commit’s [quality report](quality-reports.md), then creates the GitHub release with the notes, npm tarball and checksums. Authenticate to the website bucket before running it. The archive lists the release version first and links to its report. Prerelease versions such as `X.Y.Z-beta.1` are published as GitHub prereleases.
+`release:github` checks the tag’s package version, builds and uploads the tagged commit’s [quality report](quality-reports.md), then creates the GitHub release with the notes, both npm tarballs and checksums. It includes the debug tarball only when listed in `SHA256SUMS` and verifies its checksum before upload.
+
+Authenticate to the website bucket before running it. The archive lists the release version first and links to its report. Prerelease versions such as `X.Y.Z-beta.1` are published as GitHub prereleases.
 
 To rehearse locally after preparing the tag and assets, append `--dry-run`. If publication is interrupted, rerun the command. For a release that already exists on GitHub, use `npm run report:release -- "$release_version"` to publish or repair its report.
 
-The release tarball contains the built npm package. GitHub's automatic source archives contain the source checkout. Stop here when preparing a release for someone else to publish to npm.
+Each release tarball contains one built npm package. GitHub's automatic source archives contain the source checkout. Stop here when preparing a release for someone else to publish to npm.
 
 The older `npx grunt release` task combines GitHub and npm publication. It builds and tests the production package before publication. Use the staged workflow above to control these steps separately.
 
 ## Publish to npm
 
-You need publishing access to the `vexflow` npm package. Authenticate with `npm login` and complete any requested two-factor authentication. Publish the exact tarball attached to the GitHub release:
+You need publishing access to each npm package you publish. Authenticate with `npm login` and complete any requested two-factor authentication. Publish the exact tarballs attached to the GitHub release. Each command publishes one package.
 
 ```sh
 npm login
 npm whoami
 npm publish "./releases/$release_version/vexflow-$release_version.tgz" --access public --tag latest
 npm view "vexflow@$release_version" version dist.integrity
+npm publish "./releases/$release_version/vexflow-debug-$release_version.tgz" --access public --tag latest
+npm view "vexflow-debug@$release_version" version dist.integrity
 ```
 
-If publishing in a new shell, set `release_version` again. If working from another checkout, download the tarball and `SHA256SUMS` from the GitHub release and verify them with `shasum -a 256 -c SHA256SUMS` in their directory before publishing.
+If publishing in a new shell, set `release_version` again. If working from another checkout, download the tarballs and `SHA256SUMS` from the GitHub release and verify them with `shasum -a 256 -c SHA256SUMS` in their directory before publishing.
 
 For prereleases, use `--tag beta` (or `alpha` / `rc`) instead of `--tag latest`. An existing npm version cannot be overwritten. See [npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/) for authentication and package-publication options. After publication, update any release note that says npm publication is pending.
 

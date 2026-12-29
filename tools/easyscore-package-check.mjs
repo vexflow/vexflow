@@ -1,10 +1,11 @@
-// Verify the packed npm artifact, its public entry points, and an external TypeScript consumer.
+// Verify the production or debug npm artifact, its public entry points, and an external TypeScript consumer.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import puppeteer from 'puppeteer';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -74,18 +75,51 @@ async function checkBrowserScripts(packageDir) {
   }
 }
 
+/** Verify the installed map links and original TypeScript, including webpack's composed maps. */
+function checkMaps(packageDir, files, stage) {
+  const source = readFileSync(join(stage, 'src/stavetie.ts'), 'utf8');
+  for (const { path } of files.filter(({ path }) => path.endsWith('.js'))) {
+    const js = readFileSync(join(packageDir, path), 'utf8');
+    assert.ok(js.trimEnd().endsWith('//# sourceMappingURL=' + basename(path) + '.map'), path);
+    const map = JSON.parse(readFileSync(join(packageDir, path + '.map'), 'utf8'));
+    assert.equal(map.version, 3);
+    assert.ok(map.mappings.length, path);
+    assert.equal(map.file, basename(path));
+    assert.ok(map.sources.length && map.sourcesContent.length === map.sources.length, path);
+    assert.ok(
+      map.sourcesContent.every((text) => typeof text === 'string'),
+      path
+    );
+    if (path.startsWith('build/esm/')) {
+      const original = path.slice('build/esm/'.length).replace(/\.js$/, '.ts');
+      assert.ok(map.sourcesContent[0] === readFileSync(join(stage, original), 'utf8'), original);
+    } else {
+      const index = map.sources.findIndex((name) => name.endsWith('/src/stavetie.ts'));
+      assert.ok(index >= 0 && map.sourcesContent[index] === source, 'Missing original StaveTie source in ' + path);
+    }
+  }
+  return source.split('\n').findIndex((line) => line.includes('Tie needs to have either')) + 1;
+}
+
 try {
-  const metadata = JSON.parse(run('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', directory]))[0];
+  const [stage = root, commit, destination] = process.argv.slice(2);
+  const debug = stage !== root;
+  const metadata = JSON.parse(
+    run('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', directory], stage)
+  )[0];
   const budget = 2.5 * 1024 * 1024;
-  assert.ok(metadata.size <= budget, `Packed tarball is ${metadata.size} bytes; budget is ${budget}.`);
-  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  if (!debug) assert.ok(metadata.size <= budget, `Packed tarball is ${metadata.size} bytes; budget is ${budget}.`);
+  const pkg = JSON.parse(readFileSync(join(stage, 'package.json'), 'utf8'));
+  assert.equal(metadata.name, debug ? 'vexflow-debug' : 'vexflow');
   const entryFiles = new Set(
     Object.values(pkg.exports).flatMap((entry) => Object.values(entry).map((p) => p.slice(2)))
   );
+  const paths = new Set(metadata.files.map((file) => file.path));
   const packageFiles = new Set(['package.json', 'README.md', 'LICENSE', 'AUTHORS.md', 'build/esm/package.json']);
   for (const { path } of metadata.files) {
     assert.ok(
-      entryFiles.has(path) ||
+      (debug && path.endsWith('.js.map') && paths.has(path.slice(0, -4))) ||
+        entryFiles.has(path) ||
         packageFiles.has(path) ||
         path.startsWith('licenses/') ||
         /^build\/esm\/src\/.+\.js$/.test(path) ||
@@ -110,7 +144,8 @@ try {
     ],
     directory
   );
-  const packageDir = join(directory, 'node_modules/vexflow');
+  const packageDir = join(directory, 'node_modules', pkg.name);
+  const throwLine = debug ? checkMaps(packageDir, metadata.files, stage) : 0;
   for (const name of [
     'Academico.txt',
     'Bravura.txt',
@@ -126,15 +161,20 @@ try {
   await checkBrowserScripts(packageDir);
   for (const entry of Object.values(pkg.exports))
     for (const path of Object.values(entry))
-      assert.ok(
-        metadata.files.some((file) => file.path === path.replace(/^\.\//, '')),
-        `packed entry missing: ${path}`
-      );
-  const entries = Object.keys(pkg.exports).map((key) => (key === '.' ? 'vexflow' : `vexflow/${key.slice(2)}`));
+      assert.ok(paths.has(path.replace(/^\.\//, '')), `packed entry missing: ${path}`);
+  const entries = Object.keys(pkg.exports).map((key) => (key === '.' ? pkg.name : `${pkg.name}/${key.slice(2)}`));
   const runtime = `import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 for (const name of ${JSON.stringify(entries)}) for (const VF of [await import(name), require(name)]) {
+  if (${debug}) {
+    assert.equal((VF.default ?? VF).BUILD.ID, ${JSON.stringify(commit)});
+    assert.equal((VF.default ?? VF).BUILD.VERSION, ${JSON.stringify(pkg.version)});
+    assert.throws(() => new VF.StaveTie({}), (error) => {
+      assert.ok(error.stack.includes('stavetie.ts:${throwLine}:'), error.stack);
+      return true;
+    });
+  }
   assert.equal(typeof VF.FrettedInstrument.prototype.rasgueado, 'function');
   assert.equal(typeof VF.FrettedInstrument.prototype.bentAttack, 'function');
   assert.equal(typeof VF.Bend.timed, 'function');
@@ -147,17 +187,17 @@ for (const name of ${JSON.stringify(entries)}) for (const VF of [await import(na
 }
 `;
   writeFileSync(join(directory, 'runtime.mjs'), runtime);
-  run(process.execPath, [join(directory, 'runtime.mjs')], directory);
-  const consumer = `import { ScoreNavigation, EasyScore, EasyScoreComposition, EasyScoreCompositionSpec, EasyScoreTabSpan, TabNote, Fraction, Publication, PublicationOptions } from 'vexflow';
-import { FrettedInstrument, type GuitarStroke, type TimedStringBend } from 'vexflow';
+  run(process.execPath, [...(debug ? ['--enable-source-maps'] : []), join(directory, 'runtime.mjs')], directory);
+  const consumer = `import { ScoreNavigation, EasyScore, EasyScoreComposition, EasyScoreCompositionSpec, EasyScoreTabSpan, TabNote, Fraction, Publication, PublicationOptions } from '${pkg.name}';
+import { FrettedInstrument, type GuitarStroke, type TimedStringBend } from '${pkg.name}';
 const guitar = new FrettedInstrument();
 const stroke: GuitarStroke = { finger: 'a', direction: 'bass-to-treble', golpe: true };
 const bend: TimedStringBend = { string: 2, semitones: 2, rise: [1, 2], release: [1, 1] };
 const grip = [{ str: 2, fret: 5 }];
 guitar.rasgueado(grip, [{ ...stroke, duration: '16' }]);
 guitar.bentAttack(grip, 'q', bend);
-import { EasyScore as Core } from 'vexflow/core';
-import { EasyScore as Bravura } from 'vexflow/bravura';
+import { EasyScore as Core } from '${pkg.name}/core';
+import { EasyScore as Bravura } from '${pkg.name}/bravura';
 const score = EasyScore.create({renderer: {elementId: null, width: 500, height: 240}});
 const spec: EasyScoreCompositionSpec = {staves: [{id: 'staff', measures: [{voices: [{notes: 'C4/w'}]}]}]};
 // A typed chord, timed direction, and phrase can travel together through the public package types.
@@ -229,6 +269,13 @@ score.withDefaults({}, async () => 1);
   console.log(
     `Packed ${metadata.size} bytes. EasyScore contracts passed: ${entries.join(', ')}; ESM, CommonJS, and declarations.`
   );
+  // Only release builds retain the exact archive that passed all of the consumer checks.
+  if (destination) {
+    mkdirSync(destination, { recursive: true });
+    const file = join(destination, metadata.filename);
+    copyFileSync(join(directory, metadata.filename), file);
+    console.log('Verified ' + file);
+  }
 } finally {
   rmSync(directory, { recursive: true, force: true });
 }
